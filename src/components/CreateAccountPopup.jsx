@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useShutdown } from "../context/ShutdownContext";
 import { logEvent } from "../utils/logEvent";
 
 ////////////////////////////////////////////////////////////////
@@ -13,7 +14,10 @@ import { logEvent } from "../utils/logEvent";
 //                            and honored by BOTH buttons and by
 //                            Escape / tapping outside the popup.
 //
-// The decision to show is made once, the first time auth resolves.
+// Admins can switch it off for everyone (Admin → Advanced → Popups).
+//
+// The decision to show is made once, the first time auth and the app
+// config have both loaded.
 // It is never re-evaluated mid-session, so signing out later does
 // not suddenly throw this at someone.
 ////////////////////////////////////////////////////////////////
@@ -46,6 +50,8 @@ function writeStorage(storage, key, value) {
 
 export default function CreateAccountPopup() {
   const { user, authLoading } = useAuth();
+  const { configLoaded, createAccountPopupEnabled } = useShutdown() || {};
+  const enabled = createAccountPopupEnabled !== false;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -61,9 +67,10 @@ export default function CreateAccountPopup() {
   // DECIDE WHETHER TO SHOW (once, when auth resolves)
   //////////////////////////////////////////////////
   useEffect(() => {
-    if (authLoading || decidedRef.current) return undefined;
+    if (authLoading || !configLoaded || decidedRef.current) return undefined;
 
     const skip =
+      !enabled ||
       !!user ||
       readStorage(localStorage, HIDE_FOREVER_KEY) === "1" ||
       readStorage(sessionStorage, SEEN_THIS_SESSION_KEY) === "1" ||
@@ -82,7 +89,7 @@ export default function CreateAccountPopup() {
     }, SHOW_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [authLoading, user, location.pathname]);
+  }, [authLoading, configLoaded, enabled, user, location.pathname]);
 
   //////////////////////////////////////////////////
   // ACTIONS
@@ -114,7 +121,7 @@ export default function CreateAccountPopup() {
   // MODAL BEHAVIOR: focus, Escape, focus trap, scroll lock
   //////////////////////////////////////////////////
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !enabled) return undefined;
 
     const previouslyFocused = document.activeElement;
     const previousOverflow = document.body.style.overflow;
@@ -157,9 +164,10 @@ export default function CreateAccountPopup() {
         previouslyFocused.focus();
       }
     };
-  }, [open]);
+  }, [open, enabled]);
 
-  if (!open) return null;
+  // Switched off by an admin while it was showing → close it.
+  if (!open || !enabled) return null;
 
   //////////////////////////////////////////////////
   // UI

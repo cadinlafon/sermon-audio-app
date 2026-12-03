@@ -35,6 +35,9 @@ export function ShutdownProvider({ children }) {
   // Audio Page Manager settings (see data/audioPageDefaults.js) — raw; use
   // useAudioConfig() to read them resolved and validated.
   const [audioPages, setAudioPages] = useState(null);
+  // Admin → Advanced → Popups: the built-in Create Account and Install App popups.
+  const [createAccountPopupEnabled, setCreateAccountPopupEnabled] = useState(true);
+  const [installPopupEnabled, setInstallPopupEnabled] = useState(true);
   const [liquidScreen, setLiquidScreen] = useState(() => document.documentElement.getAttribute("data-liquid") === "on");
 
   useEffect(() => {
@@ -53,6 +56,8 @@ export function ShutdownProvider({ children }) {
         setAdminTimeoutEnabled(data.adminTimeoutEnabled !== false);
         setAdminTimeoutMinutes(clampIdleMinutes(data.adminTimeoutMinutes ?? DEFAULT_IDLE_MINUTES));
         setAudioPages(data.audioPages && typeof data.audioPages === "object" ? data.audioPages : null);
+        setCreateAccountPopupEnabled(data.createAccountPopupEnabled !== false);
+        setInstallPopupEnabled(data.installPopupEnabled !== false);
         const liquid = data.liquidScreen === true;
         setLiquidScreen(liquid);
         applyLiquidScreen(liquid);
@@ -65,7 +70,7 @@ export function ShutdownProvider({ children }) {
   }, []);
 
   return (
-    <ShutdownContext.Provider value={{ shutdown, message, returnDate, audioAiEnabled, audioAiAudiences, liquidScreen, adminTimeoutEnabled, adminTimeoutMinutes, configLoaded, audioPages }}>
+    <ShutdownContext.Provider value={{ shutdown, message, returnDate, audioAiEnabled, audioAiAudiences, liquidScreen, adminTimeoutEnabled, adminTimeoutMinutes, configLoaded, audioPages, createAccountPopupEnabled, installPopupEnabled }}>
       {children}
     </ShutdownContext.Provider>
   );

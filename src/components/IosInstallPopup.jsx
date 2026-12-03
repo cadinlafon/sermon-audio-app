@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { logEvent } from "../utils/logEvent";
+import { useShutdown } from "../context/ShutdownContext";
 import UptodownBadge from "./UptodownBadge";
 
 ////////////////////////////////////////////////////////////////
@@ -12,7 +13,8 @@ import UptodownBadge from "./UptodownBadge";
 // Android app download from Uptodown.
 //
 // Same look as CreateAccountPopup. "Do not appear again" is
-// remembered on this device.
+// remembered on this device. Admins can switch it off for everyone
+// (Admin → Advanced → Popups).
 ////////////////////////////////////////////////////////////////
 
 const HIDE_FOREVER_KEY = "pf-install-popup-hidden";
@@ -41,6 +43,9 @@ function writeFlag(key) {
 }
 
 export default function IosInstallPopup() {
+  const { configLoaded, installPopupEnabled } = useShutdown() || {};
+  const enabled = installPopupEnabled !== false;
+  const decidedRef = useRef(false);
   const [device, setDevice] = useState(null); // "iphone" | "android" | null
   const [stage, setStage] = useState("intro"); // "intro" | "steps"
   const [active, setActive] = useState(0);
@@ -53,6 +58,9 @@ export default function IosInstallPopup() {
   // DETECT DEVICE
   //////////////////////////////////////////////////
   useEffect(() => {
+    if (!configLoaded || decidedRef.current) return;
+    decidedRef.current = true;
+    if (!enabled) return;
     const ua = window.navigator.userAgent;
     const isIos = /iphone|ipad|ipod/i.test(ua);
     const isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(ua);
@@ -65,7 +73,7 @@ export default function IosInstallPopup() {
     if (!found) return;
     setDevice(found);
     logEvent("ios_install_popup_shown", { device: found });
-  }, []);
+  }, [configLoaded, enabled]);
 
   //////////////////////////////////////////////////
   // ACTIONS
@@ -103,7 +111,7 @@ export default function IosInstallPopup() {
   // MODAL BEHAVIOR: Escape, scroll lock, focus
   //////////////////////////////////////////////////
   useEffect(() => {
-    if (!device) return undefined;
+    if (!device || !enabled) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e) => {
@@ -117,13 +125,14 @@ export default function IosInstallPopup() {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [device]);
+  }, [device, enabled]);
 
   useEffect(() => {
-    if (device) primaryRef.current?.focus({ preventScroll: true });
-  }, [device, stage, active]);
+    if (device && enabled) primaryRef.current?.focus({ preventScroll: true });
+  }, [device, enabled, stage, active]);
 
-  if (!device) return null;
+  // Switched off by an admin while it was showing → close it.
+  if (!device || !enabled) return null;
 
   const allDone = done.size === STEPS.length;
   const iphone = device === "iphone";

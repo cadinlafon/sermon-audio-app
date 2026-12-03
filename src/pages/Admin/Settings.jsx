@@ -26,6 +26,8 @@ export default function Settings() {
   const [audioAiAudiences, setAudioAiAudiences] = useState(["guest", "user", "admin"]);
   const [registrationEnabled, setRegistrationEnabled] = useState(true);
   const [liquidScreen, setLiquidScreen] = useState(false);
+  const [createAccountPopupEnabled, setCreateAccountPopupEnabled] = useState(true);
+  const [installPopupEnabled, setInstallPopupEnabled] = useState(true);
   const [adminTimeoutEnabled, setAdminTimeoutEnabled] = useState(true);
   const [adminTimeoutMinutes, setAdminTimeoutMinutes] = useState(String(DEFAULT_IDLE_MINUTES));
   const [analyticsPages, setAnalyticsPages] = useState([]); // [{ id, label, url }]
@@ -55,6 +57,8 @@ export default function Settings() {
           if (data.audioAiAudiences !== undefined) setAudioAiAudiences(data.audioAiAudiences);
           if (data.registrationEnabled !== undefined) setRegistrationEnabled(data.registrationEnabled);
           setLiquidScreen(data.liquidScreen === true);
+          setCreateAccountPopupEnabled(data.createAccountPopupEnabled !== false);
+          setInstallPopupEnabled(data.installPopupEnabled !== false);
           setAdminTimeoutEnabled(data.adminTimeoutEnabled !== false);
           setAdminTimeoutMinutes(String(clampIdleMinutes(data.adminTimeoutMinutes ?? DEFAULT_IDLE_MINUTES)));
           if (data.maxDailyRegistrations) setMaxDailyRegistrations(String(data.maxDailyRegistrations));
@@ -66,6 +70,8 @@ export default function Settings() {
             registrationEnabled: data.registrationEnabled !== undefined ? data.registrationEnabled : true,
             maxDailyRegistrations: data.maxDailyRegistrations || 0,
             liquidScreen: data.liquidScreen === true,
+            createAccountPopupEnabled: data.createAccountPopupEnabled !== false,
+            installPopupEnabled: data.installPopupEnabled !== false,
             adminTimeoutEnabled: data.adminTimeoutEnabled !== false,
             adminTimeoutMinutes: clampIdleMinutes(data.adminTimeoutMinutes ?? DEFAULT_IDLE_MINUTES),
           });
@@ -142,6 +148,8 @@ export default function Settings() {
         audioAiEnabled, audioAiAudiences,
         registrationEnabled, maxDailyRegistrations: Number(maxDailyRegistrations) || 0,
         liquidScreen,
+        createAccountPopupEnabled,
+        installPopupEnabled,
         adminTimeoutEnabled,
         adminTimeoutMinutes: clampIdleMinutes(adminTimeoutMinutes),
       };
@@ -333,6 +341,44 @@ export default function Settings() {
             {todayRegistrationCount === null ? "Loading today's count…" : `${todayRegistrationCount} sign-up${todayRegistrationCount === 1 ? "" : "s"} so far today.`}
           </div>
         </Field>
+      </div>
+
+      <div style={{ ...card, marginTop: "20px" }}>
+        <div style={sectionHeader}>
+          <span style={sectionIcon}>🪟</span>
+          <h2 style={sectionTitle}>Popups</h2>
+        </div>
+
+        <div style={toggleRow}>
+          <div>
+            <div style={toggleLabel}>Create Account Popup</div>
+            <div style={toggleHint}>Asks signed-out visitors to create an account, once each time they open the app.</div>
+          </div>
+          <button
+            onClick={() => setCreateAccountPopupEnabled(!createAccountPopupEnabled)}
+            style={createAccountPopupEnabled ? { ...toggle, ...toggleOn } : toggle}
+            aria-label="Toggle the Create Account popup"
+            aria-pressed={createAccountPopupEnabled}
+          >
+            <div style={createAccountPopupEnabled ? { ...toggleKnob, transform: "translateX(22px)" } : toggleKnob} />
+          </button>
+        </div>
+
+        <div style={{ ...toggleRow, marginTop: "16px" }}>
+          <div>
+            <div style={toggleLabel}>Add to Home Screen Popup</div>
+            <div style={toggleHint}>Shows iPhone visitors how to add the app to their Home Screen, and Android visitors where to get the Android app.</div>
+          </div>
+          <button
+            onClick={() => setInstallPopupEnabled(!installPopupEnabled)}
+            style={installPopupEnabled ? { ...toggle, ...toggleOn } : toggle}
+            aria-label="Toggle the Add to Home Screen popup"
+            aria-pressed={installPopupEnabled}
+          >
+            <div style={installPopupEnabled ? { ...toggleKnob, transform: "translateX(22px)" } : toggleKnob} />
+          </button>
+        </div>
+        <div style={{ ...toggleHint, marginTop: "16px" }}>Turning one off hides it for everyone after you save. Popups you build in Notifications → Popups aren't affected.</div>
       </div>
 
       <div style={{ ...card, marginTop: "20px" }}>
