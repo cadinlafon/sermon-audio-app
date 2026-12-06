@@ -6,8 +6,14 @@ import { getNextAudioOrder, getBottomAudioOrder, ADD_TO_TOP, ADD_TO_BOTTOM } fro
 import { createTranscriptionCopy } from "../../utils/transcodeForTranscription";
 import BulkUploadAudio from "./BulkUploadAudio";
 import UploadProgress from "../../components/UploadProgress";
+import AudioAdvancedOptions from "../../components/Admin/AudioAdvancedOptions";
+import { Toggle } from "../../components/Admin/ui";
+import { advancedProblem, advancedToFields, emptyAdvanced } from "../../lib/audioExtras";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { useAdminPin } from "../../context/AdminPinContext";
+
+// Thrown to skip the AI transcription copy when the admin turned it off.
+class SkipTranscode extends Error {}
 
 const speakers = ["Jonathan McIntosh", "Rusty Olps", "Jason Farley", "Mark Thiele"];
 
@@ -32,6 +38,11 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
   const [series, setSeries] = useState("");
   const [speaker, setSpeaker] = useState("");
   const [type, setType] = useState("sermon");
+  // Date the message was given (shown small on the listener's card). Blank = the day it's uploaded.
+  const [date, setDate] = useState("");
+  const [advanced, setAdvanced] = useState(emptyAdvanced);
+  const [guestSpeaker, setGuestSpeaker] = useState("");
+  const [makeAiCopy, setMakeAiCopy] = useState(true);
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -66,7 +77,10 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
 
   const handleUpload = async () => {
     if (!perms.requireEdit()) return;
-    if (!file || !title || !speaker) { alert("Title, speaker, and file are required."); return; }
+    const finalSpeaker = guestSpeaker.trim() || speaker;
+    if (!file || !title || !finalSpeaker) { alert("Title, speaker, and file are required."); return; }
+    const advancedIssue = advancedProblem(advanced);
+    if (advancedIssue) { alert(advancedIssue); return; }
     if (!(await requirePin("uploadAudio"))) return;
     // Where it goes is decided when you press Upload, even if you flip the
     // toggle while it uploads.
@@ -85,27 +99,31 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
       // this existed).
       let transcribeStorageKey = null;
       try {
+        if (!makeAiCopy) throw new SkipTranscode();
         setTranscodeStatus("Preparing AI transcription copy…");
         const transcodeFile = await createTranscriptionCopy(file, (p) => {
           setTranscodeStatus(`Preparing AI transcription copy… ${Math.round(p * 100)}%`);
         });
         transcribeStorageKey = await uploadPrivateAudio(transcodeFile, () => {});
       } catch (transcodeErr) {
-        console.warn("Couldn't create a transcription-optimized copy; AI summaries will use the original file", transcodeErr);
+        if (!(transcodeErr instanceof SkipTranscode)) console.warn("Couldn't create a transcription-optimized copy; AI summaries will use the original file", transcodeErr);
       }
       setTranscodeStatus("");
 
       await addAudioDoc({
         title,
         ...(series.trim() ? { series: series.trim() } : {}),
-        speaker,
+        speaker: finalSpeaker,
         type,
+        ...(date ? { date } : {}),
         duration,
         audioStorageKey,
         ...(transcribeStorageKey ? { transcribeStorageKey } : {}),
+        ...advancedToFields(advanced).fields,
       }, placeAt);
 
       setTitle(""); setSeries(""); setSpeaker(""); setType("sermon"); setFile(null); setDuration(null);
+      setDate(""); setAdvanced(emptyAdvanced()); setGuestSpeaker(""); setMakeAiCopy(true);
       alert("Upload successful 🎉");
     } catch (err) {
       console.error(err);
@@ -160,6 +178,12 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
           </div>
         </div>
 
+        <div style={fieldGroup}>
+          <label style={fieldLabel}>Date <span style={{ textTransform: "none", letterSpacing: 0 }}>(optional)</span></label>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ ...input, maxWidth: "240px" }} max="2100-12-31" />
+          <span style={fieldHint}>When it was given. Listeners see it in small text on the card. Leave blank to use today.</span>
+        </div>
+
         {/* DROP ZONE */}
         <div style={fieldGroup}>
           <label style={fieldLabel}>Audio File</label>
@@ -186,6 +210,19 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
           </div>
           <input ref={fileInputRef} type="file" accept="audio/*" style={{ display: "none" }} onChange={(e) => handleFileSelect(e.target.files[0])} />
         </div>
+
+        {/* ADVANCED OPTIONS (dropdown) */}
+        <AudioAdvancedOptions
+          value={advanced}
+          onChange={setAdvanced}
+          base={{ title, speaker: guestSpeaker.trim() || speaker, type, date, series, duration }}
+        >
+          <div style={fieldGroup}>
+            <label style={fieldLabel}>Guest speaker <span style={{ textTransform: "none", letterSpacing: 0 }}>(not in the list)</span></label>
+            <input value={guestSpeaker} onChange={(e) => setGuestSpeaker(e.target.value)} style={input} maxLength={80} placeholder="Type a name to use instead of the speaker above" />
+          </div>
+          <Toggle checked={makeAiCopy} onChange={setMakeAiCopy}>Prepare the AI transcription copy (turn off for a faster upload — summaries then use the original file)</Toggle>
+        </AudioAdvancedOptions>
 
         {/* UPLOADING STATE */}
         {uploading && (
@@ -330,6 +367,8 @@ const card = {
 
 const fieldGroup = { display: "flex", flexDirection: "column", gap: "6px" };
 const fieldLabel = { fontSize: "12px", fontFamily: "sans-serif", color: "var(--color-9b7040)", letterSpacing: "0.06em", textTransform: "uppercase" };
+
+const fieldHint = { fontSize: "12px", fontFamily: "sans-serif", color: "var(--color-9b7040)", lineHeight: 1.45 };
 
 const row2 = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" };
 

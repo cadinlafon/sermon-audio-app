@@ -32,8 +32,8 @@ export function buildIndex({ audio = [], resources = [], categories = [], doctri
   for (const a of audio) {
     items.push({
       kind: "sermon", id: a.id, url: `/listen/${a.id}`, title: a.title || "Untitled", subtitle: [a.speaker, TYPE_LABEL[a.type]].filter(Boolean).join(" · "),
-      fields: [[a.title, 5], [a.speaker, 3], [TYPE_LABEL[a.type], 2], [dateText(a), 2], [a.aiSummary, 1]],
-      refText: `${a.title || ""} ${a.aiSummary || ""}`,
+      fields: [[a.title, 5], [a.speaker, 3], [a.scripture, 3], [(a.tags || []).join(" "), 3], [a.series, 2], [TYPE_LABEL[a.type], 2], [dateText(a), 2], [a.description, 1], [a.aiSummary, 1]],
+      refText: `${a.title || ""} ${a.scripture || ""} ${a.description || ""} ${a.aiSummary || ""}`,
     });
   }
 

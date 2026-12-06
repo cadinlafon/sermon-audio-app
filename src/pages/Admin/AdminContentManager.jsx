@@ -11,6 +11,8 @@ import { zipSync, strToU8 } from "fflate";
 import { fetchTranscript, generateTranscript, buildTranscriptText, transcriptFileBase } from "../../utils/transcripts";
 import { ensureTranscriptionCopy } from "../../utils/transcriptionCopy";
 import { downloadText } from "../../utils/notes";
+import AudioAdvancedOptions from "../../components/Admin/AudioAdvancedOptions";
+import { advancedFromAudio, advancedProblem, advancedToFields, advancedUpdates, emptyAdvanced } from "../../lib/audioExtras";
 
 const speakers = ["Jonathan McIntosh", "Rusty Olps", "Jason Farley", "Mark Thiele"];
 
@@ -46,6 +48,7 @@ export default function AdminContentManager() {
   const [editType, setEditType] = useState("sermon");
   const [editDate, setEditDate] = useState("");
   const [editFile, setEditFile] = useState(null);
+  const [editAdvanced, setEditAdvanced] = useState(emptyAdvanced);
   const [saving, setSaving] = useState(false);
   const editFileInputRef = useRef();
 
@@ -99,6 +102,7 @@ export default function AdminContentManager() {
     setEditSpeaker(audio.speaker || "");
     setEditType(audio.type || "sermon");
     setEditDate(toDateInputValue(audio));
+    setEditAdvanced(advancedFromAudio(audio));
     setEditFile(null);
   };
 
@@ -107,9 +111,11 @@ export default function AdminContentManager() {
   const saveEdit = async () => {
     if (!perms.requireEdit()) return;
     if (!editTitle || !editSpeaker) { alert("Title and speaker are required."); return; }
+    const advancedIssue = advancedProblem(editAdvanced);
+    if (advancedIssue) { alert(advancedIssue); return; }
     setSaving(true);
     try {
-      const updates = { title: editTitle, speaker: editSpeaker, type: editType, date: editDate, series: editSeries.trim() || deleteField() };
+      const updates = { title: editTitle, speaker: editSpeaker, type: editType, date: editDate, series: editSeries.trim() || deleteField(), ...advancedUpdates(editAdvanced, deleteField) };
       let previousStorageKey;
 
       if (editFile) {
@@ -128,8 +134,8 @@ export default function AdminContentManager() {
         targetType: "audio",
         targetId: editing.id,
         targetLabel: editTitle,
-        before: { title: editing.title, speaker: editing.speaker, type: editing.type, date: editing.date, series: editing.series || "" },
-        after: { ...updates, series: editSeries.trim() }, // (not `updates` itself: it holds a delete marker the audit log can't store)
+        before: { title: editing.title, speaker: editing.speaker, type: editing.type, date: editing.date, series: editing.series || "", extras: advancedToFields(advancedFromAudio(editing)).fields },
+        after: { title: editTitle, speaker: editSpeaker, type: editType, date: editDate, series: editSeries.trim(), extras: advancedToFields(editAdvanced).fields }, // (not `updates` itself: it holds delete markers the audit log can't store)
       });
 
       closeEdit();
@@ -597,6 +603,12 @@ export default function AdminContentManager() {
                 {editFile && <div style={fileNameHint}>Selected: {editFile.name}</div>}
                 {!editFile && <div style={fileNameHint}>Leave blank to keep the current audio file.</div>}
               </Field>
+
+              <AudioAdvancedOptions
+                value={editAdvanced}
+                onChange={setEditAdvanced}
+                base={{ title: editTitle, speaker: editSpeaker, type: editType, date: editDate, series: editSeries, duration: editing.duration }}
+              />
 
               <button onClick={saveEdit} disabled={saving} style={saving ? { ...saveBtn, opacity: 0.6 } : saveBtn}>
                 {saving ? "Saving…" : "Save Changes"}

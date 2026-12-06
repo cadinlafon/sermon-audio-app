@@ -13,6 +13,9 @@ import { useAuth } from "../context/AuthContext";
 import useAudioConfig from "../hooks/useAudioConfig";
 import { categoryById } from "../data/audioPageDefaults";
 import AiSummary from "./AiSummary";
+import RichText from "./RichText";
+import ActionButtons from "./ActionButtons";
+import { normalizeHex, readableOn } from "../lib/colors";
 import AddToPlaylistModal from "./AddToPlaylistModal";
 
 const NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -64,6 +67,7 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
   const [downloadError, setDownloadError] = useState("");
   const isOnline = useOnlineStatus();
   const [showPlaylist, setShowPlaylist] = useState(false);
+  const [showNotesPanel, setShowNotesPanel] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -147,8 +151,12 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
   const durationLabel = formatDuration(audio.duration);
   const dateLabel = formatDate(audio);
   const deepLink = `${window.location.origin}/listen/${audio.id}`;
-  const canShare = adv.sharing.enabled;
-  const canDownload = adv.downloads.enabled && hasUser && (isAdmin ? adv.downloads.roles.admin : adv.downloads.roles.user);
+  // Per-recording extras from Admin → Upload Audio → Advanced options.
+  const canShare = adv.sharing.enabled && audio.allowShare !== false;
+  const extraButtons = Array.isArray(audio.buttons) ? audio.buttons : [];
+  const tags = Array.isArray(audio.tags) ? audio.tags : [];
+  const badgeBg = normalizeHex(audio.badge?.bg) || "";
+  const canDownload = adv.downloads.enabled && audio.allowDownload !== false && hasUser && (isAdmin ? adv.downloads.roles.admin : adv.downloads.roles.user);
   const showLike = adv.favorites && det.likeButton;
   const shareText = adv.sharing.text
     .replaceAll("{title}", audio.title || "")
@@ -240,6 +248,7 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
   const showProgressBar = det.progressBar && cfg.playback.showProgress && (isThisTrack ? isPlaying || currentTime > 0 : status === "in-progress");
 
   const sty = cardStyles(dens, grid);
+  const hasExtraLines = !!(audio.scripture || audio.description || tags.length);
   const primaryButtons = {
     play: (
       <button key="play" onClick={handlePlayClick} style={sty.playButton} disabled={offlineDisabled}>
@@ -275,7 +284,7 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
   };
 
   const moreButtons = {
-    transcript: cardCfg.buttons.transcript && (
+    transcript: cardCfg.buttons.transcript && audio.hideTranscript !== true && (
       <button key="transcript" onClick={() => navigate(`/transcripts/${audio.id}`, { state: { autoCreate: true } })} style={sty.actionButton}>
         View Transcript
       </button>
@@ -334,13 +343,21 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
         {det.categoryTag && <span style={{ ...tagStyle(audio.type), marginBottom: dens.tagMb }}>{label}</span>}
         {det.newBadge && isNew && <span style={{ ...newBadge, marginBottom: dens.tagMb }}>✨ New</span>}
         {det.durationBadge && durationLabel && <span style={{ ...durationBadge, marginBottom: dens.tagMb }}>⏱ {durationLabel}</span>}
+        {audio.badge?.text && <span style={{ ...customBadge, marginBottom: dens.tagMb, ...(badgeBg ? { background: badgeBg, color: readableOn(badgeBg) } : null) }}>{audio.badge.text}</span>}
         {det.downloadedBadge && isDownloaded && <span style={{ ...downloadedBadge, marginBottom: dens.tagMb }}>⬇ Downloaded</span>}
       </div>
       <h3 style={sty.title}>{audio.title}</h3>
       {(det.speaker || (det.date && dateLabel) || (det.series && audio.series)) && (
-        <p style={sty.speaker}>
-          {[det.speaker && audio.speaker, det.date && dateLabel, det.series && audio.series && `Series: ${audio.series}`].filter(Boolean).join(" · ")}
+        <p style={{ ...sty.speaker, ...(hasExtraLines ? { marginBottom: "6px" } : null) }}>
+          {[det.speaker && audio.speaker, det.date && dateLabel, det.series && audio.series && `Series: ${audio.series}${audio.seriesPart ? ` · Part ${audio.seriesPart}` : ""}`].filter(Boolean).join(" · ")}
         </p>
+      )}
+      {audio.scripture && <p style={{ ...scriptureLine, marginBottom: audio.description || tags.length ? "6px" : dens.speakerMb }}>📖 {audio.scripture}</p>}
+      {audio.description && <RichText text={audio.description} style={{ ...descriptionStyle, marginBottom: tags.length ? "8px" : dens.speakerMb }} preview={preview} />}
+      {tags.length > 0 && (
+        <div style={{ ...tagRow, marginBottom: dens.speakerMb }}>
+          {tags.map((t) => <span key={t} style={tagPill}>#{t}</span>)}
+        </div>
       )}
 
       {showProgressBar && (
@@ -351,19 +368,36 @@ export default function AudioCard({ audio, onPlay, onSummarySaved, onSaveChange,
 
       <div style={sty.playRow}>
         {cardCfg.buttonOrder.map((id) => primaryButtons[id])}
+        {audio.showNotes && (
+          <button type="button" onClick={() => setShowNotesPanel((v) => !v)} style={sty.secondaryButton} aria-expanded={showNotesPanel}>
+            📝 Notes <span aria-hidden="true" style={{ fontSize: "10px", marginLeft: "4px" }}>{showNotesPanel ? "▴" : "▾"}</span>
+          </button>
+        )}
       </div>
+      {audio.showNotes && showNotesPanel && (
+        <div style={notesPanel}>
+          <RichText text={audio.showNotes} style={{ fontSize: "14px", fontFamily: "sans-serif", color: "var(--color-3d2200)" }} preview={preview} />
+        </div>
+      )}
+      {extraButtons.length > 0 && <ActionButtons buttons={extraButtons} size="sm" preview={preview} style={{ marginTop: "10px" }} />}
       {moreOpen && moreItems.length > 0 && <div style={sty.moreRow}>{moreItems}</div>}
       {!preview && offlineDisabled && <p style={offlineHint}>📴 You're offline — download this to listen without a connection.</p>}
       {!preview && !user && <p style={signInHint}>🔒 Sign in to save your spot — it'll be right here to resume next time you open the app.</p>}
       {saveError && <p style={saveErrorStyle} role="alert">{saveError}</p>}
       {downloadError && <p style={saveErrorStyle} role="alert">{downloadError}</p>}
-      {det.aiSummary && !preview && <AiSummary audio={audio} onSummarySaved={onSummarySaved} />}
-      {det.aiSummary && preview && <div style={previewAiButton}>✦ Summarize with AI</div>}
+      {det.aiSummary && !preview && audio.hideAiSummary !== true && <AiSummary audio={audio} onSummarySaved={onSummarySaved} />}
+      {det.aiSummary && preview && audio.hideAiSummary !== true && <div style={previewAiButton}>✦ Summarize with AI</div>}
       {showPlaylist && <AddToPlaylistModal audio={audio} onClose={() => setShowPlaylist(false)} />}
     </div>
   );
 }
 
+const scriptureLine = { margin: 0, color: "var(--color-7a4f10)", fontSize: "13px", fontFamily: "sans-serif" };
+const descriptionStyle = { color: "var(--color-5c3a1e)", fontSize: "13px", fontFamily: "sans-serif", lineHeight: 1.55 };
+const tagRow = { display: "flex", flexWrap: "wrap", gap: "6px" };
+const tagPill = { fontSize: "11px", fontFamily: "sans-serif", padding: "2px 8px", borderRadius: "999px", background: "var(--color-f0e4d0)", color: "var(--color-7a5530)" };
+const customBadge = { display: "inline-block", fontSize: "11px", padding: "3px 10px", borderRadius: "999px", background: "var(--color-fde8b8)", color: "var(--color-8a5a10)", fontFamily: "sans-serif", marginLeft: "8px", fontWeight: "600" };
+const notesPanel = { marginTop: "12px", padding: "12px 14px", borderRadius: "12px", border: "1px solid var(--color-eddfc8)", background: "var(--color-fdf8f3)", maxHeight: "320px", overflowY: "auto" };
 const previewAiButton = { marginTop: "12px", display: "inline-block", padding: "7px 14px", borderRadius: "999px", border: "1px dashed var(--color-c97c2e)", color: "var(--color-7a4f10)", fontSize: "12px", fontFamily: "sans-serif" };
 
 // Sizes and spacing for the chosen card layout.
