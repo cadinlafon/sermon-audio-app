@@ -1,0 +1,51 @@
+/* ── iOS keyboard / viewport handling ──────────────────────────────────────────
+   See src/lib/viewport.js and <ViewportShell>. `html.vl-on` is added only on
+   iOS/iPadOS WebKit (feature-detected). viewport-lock keeps #app-shell exactly as
+   tall as the visible area above the keyboard; the page scrolls inside
+   [data-scroll-root], never the window. Everywhere else none of this applies. */
+html.vl-on, html.vl-on body {
+  height: 100%;
+  overflow: hidden;
+}
+html.vl-on #app-shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--vl-height, 100%);
+  overflow: hidden;
+  /* A transform makes the shell the containing block for position: fixed children,
+     so the bottom nav, mini player, modals, sheets and floating buttons are laid
+     out inside the visible area instead of behind the keyboard. */
+  transform: translateZ(0);
+  /* viewport-lock asks for touch-action on the container so a drag can't shift the
+     viewport while typing. Pinch-zoom stays enabled (accessibility). */
+  touch-action: pinch-zoom;
+}
+html.vl-on [data-scroll-root] {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  /* The sticky top bar covers the top of this area; used when revealing a field. */
+  --vl-top-inset: 66px;
+}
+/* While typing, stop a scroll that hits the end from dragging the whole page
+   (that drift is what makes iOS jump). Left on otherwise so a zoomed-in user can pan. */
+html.vl-on[data-keyboard-open] [data-scroll-root] {
+  overscroll-behavior-y: contain;
+}
+
+/* iOS zooms into any text field whose font is smaller than 16px. -webkit-touch-callout
+   exists only in iOS/iPadOS WebKit, so desktop and Android keep their sizes. Pinch-zoom
+   itself stays enabled (the viewport meta tag doesn't disable it). */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'],
+    [type='button'], [type='submit'], [type='reset'], [type='image'], [type='hidden']),
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable='false']) {
+    font-size: max(16px, 1rem) !important;
+  }
+}

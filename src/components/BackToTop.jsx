@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getPageScroll, onPageScroll, scrollPageTo } from "../lib/viewport";
 
 // Mounted once, globally — the scroll threshold alone is what limits
 // this to actually-long pages; short pages never scroll far enough
@@ -7,10 +8,10 @@ export default function BackToTop({ threshold = 600 }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > threshold);
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const onScroll = () => setVisible(getPageScroll() > threshold);
+    const off = onPageScroll(onScroll);
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    return off;
   }, [threshold]);
 
   if (!visible) return null;
@@ -18,7 +19,7 @@ export default function BackToTop({ threshold = 600 }) {
   return (
     <button
       style={btn}
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() => scrollPageTo(0, "smooth")}
       aria-label="Back to top"
       title="Back to top"
     >

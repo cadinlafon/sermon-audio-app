@@ -30,6 +30,8 @@ import TopBar from "./components/topbar";
 import BottomBar from "./components/bottombar";
 import MiniPlayer from "./components/MiniPlayer";
 import AppGuard from "./components/AppGuard";
+import { getPageScroll, onPageScroll, scrollPageTo } from "./lib/viewport";
+import { useKeyboardOpen } from "./hooks/useKeyboardOpen";
 import PageGate from "./components/PageGate";
 
 import RouteLogger from "./RouteLogger";
@@ -139,6 +141,7 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   const location = useLocation();
+  const { open: keyboardOpen } = useKeyboardOpen();
 
   // The player is a sheet over the page you were on, so while /player is
   // showing, the routes underneath keep rendering the last regular page.
@@ -171,9 +174,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const save = () => scrollPositions.current.set(pageKey, window.scrollY);
-    window.addEventListener("scroll", save, { passive: true });
-    return () => window.removeEventListener("scroll", save);
+    const save = () => scrollPositions.current.set(pageKey, getPageScroll());
+    return onPageScroll(save);
   }, [pageKey]);
 
   const firstPageRef = useRef(true);
@@ -181,12 +183,12 @@ function App() {
     if (firstPageRef.current) { firstPageRef.current = false; return undefined; }
     const saved = navigationType === "POP" ? scrollPositions.current.get(pageKey) : undefined;
     const target = saved || 0;
-    window.scrollTo(0, target);
+    scrollPageTo(target);
     if (!target) return undefined;
     // Pages load their content after mounting, so a restored position may
     // not be reachable yet — try again as the page fills in.
     const retries = [120, 350, 800].map((ms) => setTimeout(() => {
-      if (Math.abs(window.scrollY - target) > 4) window.scrollTo(0, target);
+      if (Math.abs(getPageScroll() - target) > 4) scrollPageTo(target);
     }, ms));
     return () => retries.forEach(clearTimeout);
   }, [pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -822,10 +824,13 @@ function App() {
           nav ends up being (it varies with the iOS safe-area inset).
           ========================================== */}
 
-      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 1000, display: "flex", flexDirection: "column" }}>
-        {location.pathname !== "/tv" && <MiniPlayer />}
-        <BottomBar />
-      </div>
+      {/* The nav + mini player step aside while the keyboard is up, so the field and keyboard get the room. */}
+      {!keyboardOpen && (
+        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 1000, display: "flex", flexDirection: "column" }}>
+          {location.pathname !== "/tv" && <MiniPlayer />}
+          <BottomBar />
+        </div>
+      )}
 
       {onPlayer && <PlayerSheet><Player /></PlayerSheet>}
 

@@ -12,8 +12,10 @@ import { ToastProvider } from "./context/ToastContext";
 import { PlaylistProvider } from "./context/PlaylistContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PopupProvider } from "./context/PopupContext";
+import ViewportShell from "./components/ViewportShell";
 import "./theme-tokens.css";
 import "./liquid-glass.css";
+import "./viewport.css";
 
 //////////////////////////////////////////////////
 // SERVICE WORKER (PWA)
@@ -32,6 +34,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ThemeProvider>
       <BrowserRouter>
+        {/* iOS keyboard / viewport handling for the whole app (see lib/viewport.js). */}
+        <ViewportShell>
         <AuthProvider>
           <PagesProvider>
             <ShutdownProvider>
@@ -47,8 +51,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             </ShutdownProvider>
           </PagesProvider>
         </AuthProvider>
+        <UpdatePrompt />
+        </ViewportShell>
       </BrowserRouter>
-      <UpdatePrompt />
     </ThemeProvider>
   </React.StrictMode>
 );

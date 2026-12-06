@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getOverlayRoot } from "../lib/viewport";
 import { getDisplayName, BADGE_COLORS } from "../lib/pageManager";
 import { logEvent } from "../utils/logEvent";
 import { useToast } from "../context/ToastContext";
@@ -191,7 +192,7 @@ export default function ProfileSidebar({ user, isAdmin, pages, unreadReplies = 0
         </div>
       </aside>
     </>,
-    document.body
+    getOverlayRoot()
   );
 }
 

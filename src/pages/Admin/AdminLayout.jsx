@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import AdminSidebarNav from "./AdminSidebarNav";
 import { AdminPinProvider, useAdminPin } from "../../context/AdminPinContext";
@@ -13,32 +14,68 @@ export default function AdminLayout() {
   );
 }
 
+// Whether the admin sidebar is collapsed to icons — remembered on this device.
+// With no saved choice it starts collapsed on a phone-width screen, where the
+// full sidebar would leave almost no room for the page.
+const COMPACT_KEY = "pf-admin-sidebar-collapsed";
+function readCompact() {
+  try {
+    const saved = localStorage.getItem(COMPACT_KEY);
+    if (saved === "1") return true;
+    if (saved === "0") return false;
+  } catch { /* fall through to the default */ }
+  return typeof window !== "undefined" && window.matchMedia?.("(max-width: 640px)").matches === true;
+}
+
 function AdminShell() {
   const pin = useAdminPin();
+  const [compact, setCompact] = useState(readCompact);
+  const toggleCompact = () => setCompact((v) => {
+    try { localStorage.setItem(COMPACT_KEY, v ? "0" : "1"); } catch { /* the choice just won't be remembered */ }
+    return !v;
+  });
 
   return (
     <div style={shell}>
       {/* SIDEBAR */}
-      <aside style={sidebar}>
-        <div style={sidebarTop}>
+      <aside style={compact ? { ...sidebar, ...sidebarCompact } : sidebar}>
+        <div style={compact ? { ...sidebarTop, ...sidebarTopCompact } : sidebarTop}>
           <div style={brandMark}>PF</div>
 
-          <div>
-            <div style={brandName}>Palouse Fellowship</div>
-            <div style={brandSub}>Admin Panel</div>
-          </div>
+          {!compact && (
+            <div style={{ minWidth: 0 }}>
+              <div style={brandName}>Palouse Fellowship</div>
+              <div style={brandSub}>Admin Panel</div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleCompact}
+            style={compact ? collapseBtn : { ...collapseBtn, marginLeft: "auto" }}
+            aria-label={compact ? "Expand sidebar" : "Collapse sidebar to icons"}
+            aria-expanded={!compact}
+            title={compact ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {compact ? "»" : "«"}
+          </button>
         </div>
 
-        <AdminSidebarNav />
+        <AdminSidebarNav compact={compact} />
 
         {pin?.pinEnabled && (
-          <button onClick={pin.lockNow} style={lockNowBtn}>
-            🔒 Lock Admin
+          <button
+            onClick={pin.lockNow}
+            style={compact ? { ...lockNowBtn, ...lockNowCompact } : lockNowBtn}
+            aria-label="Lock Admin"
+            title="Lock Admin"
+          >
+            🔒{!compact && " Lock Admin"}
           </button>
         )}
 
-        <Link to="/" style={backToApp}>
-          ← Back to App
+        <Link to="/" style={compact ? { ...backToApp, ...backToAppCompact } : backToApp} aria-label="Back to App" title="Back to App">
+          ←{!compact && " Back to App"}
         </Link>
       </aside>
 
@@ -62,6 +99,7 @@ const shell = {
 
 const sidebar = {
   width: "240px",
+  transition: "width 0.18s ease",
   flexShrink: 0,
   background: "linear-gradient(180deg, var(--color-3d2000) 0%, var(--color-2a1500) 100%)",
   display: "flex",
@@ -71,6 +109,29 @@ const sidebar = {
   top: 0,
   height: "100vh",
   overflowY: "auto",
+};
+
+// Collapsed to icons.
+const sidebarCompact = { width: "68px", overflowX: "hidden" };
+const sidebarTopCompact = { flexDirection: "column", justifyContent: "center", gap: "10px", padding: "16px 0 14px" };
+const lockNowCompact = { width: "calc(100% - 16px)", margin: "12px 8px 0", padding: "10px 0", textAlign: "center" };
+const backToAppCompact = { textAlign: "center", padding: "16px 0", fontSize: "16px" };
+
+const collapseBtn = {
+  width: "28px",
+  height: "28px",
+  flexShrink: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: "8px",
+  border: "1px solid rgba(255,220,160,0.2)",
+  background: "rgba(255,255,255,0.05)",
+  color: "rgba(255,220,160,0.85)",
+  fontSize: "15px",
+  lineHeight: 1,
+  cursor: "pointer",
+  padding: 0,
 };
 
 const sidebarTop = {

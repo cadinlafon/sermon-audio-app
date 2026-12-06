@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
+import { scrollPageTo } from "../lib/viewport";
 
 export default function Feedback() {
   const [activeTab, setActiveTab] = useState("review");
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scrollPageTo(0);
   }, []);
 
   return (

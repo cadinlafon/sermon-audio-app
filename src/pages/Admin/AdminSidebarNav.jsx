@@ -16,6 +16,10 @@ import { useUnseenReportCount } from "../../utils/problemReports";
 // the pinned pages, the pages inside a section, and the sections themselves.
 // The arrangement is remembered on this device (see useAdminNavLayout).
 // Keyboard: focus a page and press Alt+↑ / Alt+↓ to move it.
+//
+// `compact` (the sidebar is collapsed): only the page icons show — every page,
+// section by section, with a hover/long-press label. Pinning, dragging and the
+// section headers are tucked away until the sidebar is expanded again.
 ////////////////////////////////////////////////////////////////
 
 const PinIcon = ({ filled }) => (
@@ -25,7 +29,7 @@ const PinIcon = ({ filled }) => (
   </svg>
 );
 
-export default function AdminSidebarNav() {
+export default function AdminSidebarNav({ compact = false }) {
   const location = useLocation();
   const { user } = useAuth();
   const { canView, permissions, isAdmin } = usePermissions();
@@ -105,25 +109,34 @@ export default function AdminSidebarNav() {
   const renderRow = ({ item, kind, section, list, apply }) => {
     const active = item.accessible && !item.external && location.pathname.startsWith(item.to);
     const isPinned = layout.pinned.includes(item.id);
-    const style = !item.accessible ? { ...link, ...linkDisabled } : active ? { ...link, ...linkActive } : link;
-    const body = (
+    const base = compact ? { ...link, ...linkCompact } : link;
+    const style = !item.accessible ? { ...base, ...linkDisabled } : active ? { ...base, ...linkActive } : base;
+    const showUnseen = !item.external && item.id === "reports" && unseenReports > 0;
+    const body = compact ? (
+      <>
+        <span style={linkIcon}>{item.icon}</span>
+        {showUnseen && <span style={{ ...unseenDot, ...unseenDotCompact }} role="status" aria-label={`${unseenReports} unopened ${unseenReports === 1 ? "report" : "reports"}`} />}
+      </>
+    ) : (
       <>
         <span style={linkIcon}>{item.icon}</span>
         <span style={labelText}>{item.label}</span>
         {item.external && <span style={externalMark} aria-hidden="true">↗</span>}
-        {!item.external && item.id === "reports" && unseenReports > 0 && <span style={unseenDot} role="status" aria-label={`${unseenReports} unopened ${unseenReports === 1 ? "report" : "reports"}`} />}
-        {!item.external && active && !(item.id === "reports" && unseenReports > 0) && <span className="pf-nav-dot" style={activeDot} />}
+        {showUnseen && <span style={unseenDot} role="status" aria-label={`${unseenReports} unopened ${unseenReports === 1 ? "report" : "reports"}`} />}
+        {!item.external && active && !showUnseen && <span className="pf-nav-dot" style={activeDot} />}
       </>
     );
-    const props = { ...(kind ? dragProps(kind, item.id, section) : {}), ...(kind ? dropProps(kind, item.id, section, (id, after) => apply(id, item.id, after)) : {}) };
+    const dnd = kind && !compact;
+    const props = { ...(dnd ? dragProps(kind, item.id, section) : {}), ...(dnd ? dropProps(kind, item.id, section, (id, after) => apply(id, item.id, after)) : {}) };
+    const linkProps = compact ? { title: item.label, "aria-label": item.label } : {};
     return (
       <div key={`${kind || "top"}:${item.id}`} className="pf-nav-row" style={{ ...rowWrap, ...(kind ? markStyle(kind, item.id) : null) }} {...props}>
         {item.external ? (
-          <a href={item.href} target="_blank" rel="noopener noreferrer" draggable={false} style={style} onKeyDown={kind ? (e) => keyboardMove(e, list, item.id, (t, a) => apply(item.id, t, a)) : undefined}>{body}</a>
+          <a href={item.href} target="_blank" rel="noopener noreferrer" draggable={false} style={style} {...linkProps} onKeyDown={kind ? (e) => keyboardMove(e, list, item.id, (t, a) => apply(item.id, t, a)) : undefined}>{body}</a>
         ) : (
-          <Link to={item.to} draggable={false} title={item.accessible ? undefined : NO_ACCESS_MESSAGE} style={style} onKeyDown={kind ? (e) => keyboardMove(e, list, item.id, (t, a) => apply(item.id, t, a)) : undefined}>{body}</Link>
+          <Link to={item.to} draggable={false} title={item.accessible ? undefined : NO_ACCESS_MESSAGE} style={style} {...linkProps} onKeyDown={kind ? (e) => keyboardMove(e, list, item.id, (t, a) => apply(item.id, t, a)) : undefined}>{body}</Link>
         )}
-        {item.pinnable && item.accessible && (
+        {item.pinnable && item.accessible && !compact && (
           <button type="button" className={`pf-nav-pin${isPinned ? " is-pinned" : ""}`} onClick={() => nav.togglePin(item.id)} aria-pressed={isPinned} aria-label={`${isPinned ? "Unpin" : "Pin"} ${item.label}`} title={isPinned ? "Unpin" : "Pin to top"}>
             <PinIcon filled={isPinned} />
           </button>
@@ -135,25 +148,26 @@ export default function AdminSidebarNav() {
   const sectionIds = sections.map((s) => s.id);
 
   return (
-    <nav style={navStyle} aria-label="Admin">
+    <nav style={compact ? { ...navStyle, padding: "0 8px" } : navStyle} aria-label="Admin">
       <style>{CSS}</style>
 
       {dashboard && renderRow({ item: dashboard })}
 
       {pinned.length > 0 && (
         <div style={pinnedBlock}>
-          <div style={pinnedLabel}>Pinned</div>
+          {!compact && <div style={pinnedLabel}>Pinned</div>}
           {pinned.map((id) => renderRow({ item: items[id], kind: "pin", list: pinned, apply: (dragId, targetId, after) => nav.movePinned(dragId, targetId, after, pinned) }))}
         </div>
       )}
 
       {sections.map((s) => {
-        const collapsed = !!layout.collapsed[s.id];
+        // Collapsed sidebar: every page's icon shows, so a section folded in the full sidebar doesn't hide pages.
+        const collapsed = !compact && !!layout.collapsed[s.id];
         const visible = s.items.filter((id) => items[id]);
         const hasActive = visible.some((id) => items[id].accessible && !items[id].external && location.pathname.startsWith(items[id].to));
         return (
-          <div key={s.id} style={sectionWrap}>
-            <div
+          <div key={s.id} style={compact ? sectionWrapCompact : sectionWrap}>
+            {!compact && <div
               className="pf-nav-head"
               style={{ ...sectionHead, ...markStyle("section", s.id) }}
               {...dragProps("section", s.id)}
@@ -165,7 +179,7 @@ export default function AdminSidebarNav() {
                 <span>{s.title}</span>
                 {collapsed && hasActive && <span style={{ ...activeDot, marginLeft: "auto" }} aria-label="Contains the current page" />}
               </button>
-            </div>
+            </div>}
             {!collapsed && (
               <div style={sectionBody}>
                 {visible.map((id) => renderRow({ item: items[id], kind: "item", section: s.id, list: visible, apply: (dragId, targetId, after) => nav.moveItem(s.id, dragId, targetId, after, visible) }))}
@@ -175,7 +189,7 @@ export default function AdminSidebarNav() {
         );
       })}
 
-      <button type="button" onClick={nav.reset} style={resetBtn}>Reset sidebar layout</button>
+      {!compact && <button type="button" onClick={nav.reset} style={resetBtn}>Reset sidebar layout</button>}
     </nav>
   );
 }
@@ -207,6 +221,9 @@ const activeDot = { marginLeft: "auto", width: "6px", height: "6px", borderRadiu
 const pinnedBlock = { display: "flex", flexDirection: "column", gap: "2px", margin: "6px 0 2px", paddingBottom: "8px", borderBottom: "1px solid rgba(255,220,160,0.12)" };
 const pinnedLabel = { padding: "6px 12px 4px", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(255,210,140,0.45)", fontFamily: "sans-serif" };
 const sectionWrap = { marginTop: "8px" };
+const sectionWrapCompact = { marginTop: "6px", paddingTop: "6px", borderTop: "1px solid rgba(255,220,160,0.12)" };
+const linkCompact = { justifyContent: "center", padding: "10px 0", gap: 0 };
+const unseenDotCompact = { position: "absolute", top: "7px", right: "13px", marginLeft: 0 };
 const sectionHead = { borderRadius: "8px" };
 const sectionBtn = { display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 12px", background: "none", border: "none", cursor: "inherit", fontSize: "11px", letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,210,140,0.6)", fontFamily: "sans-serif", textAlign: "left" };
 const chevron = { fontSize: "10px", width: "10px", opacity: 0.8 };
