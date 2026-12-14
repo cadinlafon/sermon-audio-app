@@ -143,6 +143,36 @@ function App() {
   const location = useLocation();
   const { open: keyboardOpen } = useKeyboardOpen();
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+
+    const devTools = {
+      showCreateAccount() {
+        window.dispatchEvent(new Event("pf:dev-show-create-account"));
+      },
+      showInstallGuide(device = "iphone") {
+        if (device !== "iphone" && device !== "android") {
+          throw new Error('Use "iphone" or "android" for the install guide device.');
+        }
+        window.dispatchEvent(new CustomEvent("pf:dev-show-install-guide", {
+          detail: { device, stage: "intro" },
+        }));
+      },
+      showAddToHomeScreen() {
+        window.dispatchEvent(new CustomEvent("pf:dev-show-install-guide", {
+          detail: { device: "iphone", stage: "steps" },
+        }));
+      },
+    };
+
+    window.__dev = devTools;
+    console.info("Development commands available: __dev.showCreateAccount(), __dev.showInstallGuide(), __dev.showAddToHomeScreen()");
+
+    return () => {
+      if (window.__dev === devTools) delete window.__dev;
+    };
+  }, []);
+
   // The player is a sheet over the page you were on, so while /player is
   // showing, the routes underneath keep rendering the last regular page.
   // (Opened directly, or from a redirecting page like /listen/:id, Home sits

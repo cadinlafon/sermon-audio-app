@@ -10,7 +10,7 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 
 const CONTACTS = {
   church: {
-    name: "Jonathan Mcintosh",
+    name: "Jonathan McIntosh",
     email: "jonathan@palousefellowship.com",
     phone: "208-596-0938",
   },

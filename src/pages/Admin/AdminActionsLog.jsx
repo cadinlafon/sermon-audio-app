@@ -14,6 +14,7 @@ const CATEGORY_COLORS = {
   settings_change: { bg: "var(--color-dcfce7)", color: "var(--color-166534)" },
   agent_key: { bg: "var(--color-e0f2fe)", color: "var(--color-075985)" },
   agent_action: { bg: "var(--color-ede9fe)", color: "var(--color-5b21b6)" },
+  deployment: { bg: "var(--color-dcfce7)", color: "var(--color-166534)" },
 };
 
 const categoryStyle = (category) => CATEGORY_COLORS[category] || { bg: "var(--color-f0e4d0)", color: "var(--color-5c3a1e)" };

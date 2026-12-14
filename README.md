@@ -110,6 +110,17 @@ npm run build
 npm run preview
 ```
 
+While running the development server, use these browser console commands to open the existing prompts:
+
+```js
+__dev.showCreateAccount()       // Open the create-account popup
+__dev.showInstallGuide()        // Open the iPhone install guide
+__dev.showInstallGuide("android") // Open the Android app guide
+__dev.showAddToHomeScreen()     // Jump to the iPhone Add to Home Screen steps
+```
+
+These commands are only available in development. They open the app's in-page prompts; browsers control whether and when their native install prompt can appear.
+
 ### Backend Commands (Firebase Functions)
 
 ```bash

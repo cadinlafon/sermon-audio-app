@@ -54,6 +54,27 @@ export default function IosInstallPopup() {
   const primaryRef = useRef(null);
   const closeRef = useRef(null);
 
+  useEffect(() => {
+    const showFromDevTools = (event) => {
+      if (!enabled) {
+        console.warn("The install popup is disabled by the app settings.");
+        return;
+      }
+
+      const { device: requestedDevice, stage: requestedStage } = event.detail || {};
+      if (requestedDevice !== "iphone" && requestedDevice !== "android") return;
+
+      setDevice(requestedDevice);
+      setStage(requestedStage === "steps" ? "steps" : "intro");
+      setActive(0);
+      setDone(new Set());
+      setDontShowAgain(false);
+    };
+
+    window.addEventListener("pf:dev-show-install-guide", showFromDevTools);
+    return () => window.removeEventListener("pf:dev-show-install-guide", showFromDevTools);
+  }, [enabled]);
+
   //////////////////////////////////////////////////
   // DETECT DEVICE
   //////////////////////////////////////////////////

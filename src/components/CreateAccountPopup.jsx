@@ -59,9 +59,28 @@ export default function CreateAccountPopup() {
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
   const decidedRef = useRef(false);
+  const showTimerRef = useRef(null);
   const dialogRef = useRef(null);
   const createButtonRef = useRef(null);
   const notNowHandlerRef = useRef(null);
+
+  useEffect(() => {
+    const showFromDevTools = () => {
+      if (!enabled) {
+        console.warn("The create-account popup is disabled by the app settings.");
+        return;
+      }
+
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+      decidedRef.current = true;
+      setDontShowAgain(false);
+      setOpen(true);
+    };
+
+    window.addEventListener("pf:dev-show-create-account", showFromDevTools);
+    return () => window.removeEventListener("pf:dev-show-create-account", showFromDevTools);
+  }, [enabled]);
 
   //////////////////////////////////////////////////
   // DECIDE WHETHER TO SHOW (once, when auth resolves)
@@ -81,14 +100,18 @@ export default function CreateAccountPopup() {
       return undefined;
     }
 
-    const timer = setTimeout(() => {
+    showTimerRef.current = setTimeout(() => {
+      showTimerRef.current = null;
       decidedRef.current = true;
       writeStorage(sessionStorage, SEEN_THIS_SESSION_KEY, "1");
       setOpen(true);
       logEvent("create_account_popup_shown");
     }, SHOW_DELAY_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    };
   }, [authLoading, configLoaded, enabled, user, location.pathname]);
 
   //////////////////////////////////////////////////

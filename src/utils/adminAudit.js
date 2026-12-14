@@ -25,6 +25,7 @@ export const ADMIN_ACTION_CATEGORIES = {
   settings_change: "Settings Change",
   agent_key: "Agent Keys",
   agent_action: "Agent Actions",
+  deployment: "Deployment",
 };
 
 function describeDevice() {

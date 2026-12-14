@@ -123,7 +123,7 @@ export default function Contact() {
 
         <div style={row}>
           <span style={label}>Name</span>
-          <span style={value}>Jonathan Mcintosh</span>
+          <span style={value}>Jonathan McIntosh</span>
         </div>
         <div style={divider} />
 
