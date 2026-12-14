@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, query, setDoc, serverTimestamp, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, serverTimestamp, where } from "../lib/firestore";
 import { db } from "../firebase";
 
 // One doc per user + recording: notes/{uid}_{audioId}

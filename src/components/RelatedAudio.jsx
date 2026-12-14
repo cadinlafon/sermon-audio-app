@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, query, where } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { supabase } from "../supabase";
 import { useAudioPlayer } from "../context/AudioPlayerContext";

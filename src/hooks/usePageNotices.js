@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "../lib/firestore";
 import { db } from "../firebase";
 
 // Every page notice (Admin → Audio Page Manager → Notices). The audio pages

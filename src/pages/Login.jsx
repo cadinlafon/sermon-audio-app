@@ -7,7 +7,7 @@ import {
   getAdditionalUserInfo,
   signOut,
 } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp } from "../lib/firestore";
 import { auth, db, googleProvider } from "../firebase";
 import { logEvent } from "../utils/logEvent";
 import { checkRegistrationAllowed, recordRegistration } from "../utils/registrationGate";

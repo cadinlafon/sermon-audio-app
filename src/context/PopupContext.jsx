@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "../lib/firestore";
 import { db } from "../firebase";
 import { useAuth } from "./AuthContext";
 import { useAudioPlayer } from "./AudioPlayerContext";

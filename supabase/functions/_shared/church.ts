@@ -1,21 +1,22 @@
 // Which church a request is for. The Palouse Fellowship and Valley Covenant
 // apps share these edge functions, one Firebase project (shared Auth) and
 // one Backblaze bucket. Per church:
-//   • Firestore database: PF "(default)", VC "valley-covenant"
+//   • Firestore: one shared "(default)" database. PF's collections are at
+//     the top (audio/…, users/…); VC's are under churches/vc/ (churches/vc/audio/…)
 //   • Backblaze key prefix: PF "" (audio/…, images/…), VC "vc/" (vc/audio/…)
 // The web app sends `X-App-Id: pf|vc` on every call (src/supabase.js);
 // a missing header means PF, so older PF clients keep working unchanged.
 //
 // The church is kept in request-scoped storage, so the existing helpers in
-// each function can call firestoreDb() / storagePrefix() without having the
+// each function can call firestoreDocs() / storagePrefix() without having the
 // request passed down to them.
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export type Church = { id: "pf" | "vc"; databaseId: string; storagePrefix: string };
+export type Church = { id: "pf" | "vc"; firestoreRoot: string; storagePrefix: string };
 
 export const CHURCHES: Record<string, Church> = {
-  pf: { id: "pf", databaseId: "(default)", storagePrefix: "" },
-  vc: { id: "vc", databaseId: "valley-covenant", storagePrefix: "vc/" },
+  pf: { id: "pf", firestoreRoot: "", storagePrefix: "" },
+  vc: { id: "vc", firestoreRoot: "churches/vc/", storagePrefix: "vc/" },
 };
 
 export const APP_ID_HEADER = "x-app-id";
@@ -48,7 +49,10 @@ export function serveForChurch(handler: (request: Request) => Response | Promise
 }
 
 export const currentChurch = (): Church => store.getStore() ?? CHURCHES.pf;
-export const firestoreDb = () => currentChurch().databaseId;
+// Base of this church's documents for the Firestore REST API, ending in "/",
+// e.g. ".../databases/(default)/documents/churches/vc/" for VC.
+export const firestoreDocs = (projectId: string | undefined) =>
+  `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${currentChurch().firestoreRoot}`;
 export const storagePrefix = () => currentChurch().storagePrefix;
 
 // True when `key` is a storage key that belongs to the current church,

@@ -8,7 +8,7 @@ import {
   orderBy,
   doc,
   getDoc,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import AudioCard from "../components/AudioCard";

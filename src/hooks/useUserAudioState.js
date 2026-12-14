@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { getDownloadedMeta } from "../utils/offlineDownloads";
 

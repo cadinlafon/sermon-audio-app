@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query } from "../../lib/firestore";
 import { auth, db, functions } from "../../firebase";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { CHURCH_ID } from "../../church";

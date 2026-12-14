@@ -1,7 +1,7 @@
 import DoctrineBanner, { BANNER_DEFAULTS, BANNER_LIMITS, bannerSettings } from "../../components/DoctrineBanner";
 import { useEffect, useRef, useState } from "react";
 import { db } from "../../firebase";
-import { doc, getDoc, setDoc, serverTimestamp, deleteField } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp, deleteField } from "../../lib/firestore";
 import { uploadPrivateAudio, deletePrivateAudio } from "../../utils/privateAudioUpload";
 import { uploadPublicImage, deletePublicImage } from "../../utils/imageUpload";
 import { useModulePermissions } from "../../hooks/usePermissions";

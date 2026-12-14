@@ -6,7 +6,7 @@ import {
   query,
   where,
   orderBy
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { useNavigate } from "react-router-dom";

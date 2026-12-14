@@ -5,7 +5,7 @@ import {
   getDocs,
   query,
   where,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import useAudioList from "../hooks/useAudioList";
 import AudioCard from "../components/AudioCard";

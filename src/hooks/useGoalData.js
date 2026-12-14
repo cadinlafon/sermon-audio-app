@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, doc, getDocs, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getDocs, onSnapshot, query, updateDoc, where } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { loadAudioList } from "../utils/audioListCache";
 import { computeStreaks } from "../utils/goals";

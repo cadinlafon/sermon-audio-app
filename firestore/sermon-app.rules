@@ -1,0 +1,470 @@
+// Sermon app rules, written ONCE for both churches.
+//
+// scripts/build-firestore-rules.mjs puts this block into firestore.rules
+// twice: as-is for Palouse Fellowship (top-level collections), and wrapped
+// in `match /churches/vc { … }` for Valley Covenant, with every
+// /databases/$(database)/documents/… lookup moved under churches/vc/ and
+// every function renamed vc_… so the two copies don't clash.
+// Edit here, then: npm run rules  (or just deploy; it runs first)
+//
+// Written at the indentation it ends up at in firestore.rules.
+    ////////////////////////////////////////////////////////////////////
+    // Helpers
+    ////////////////////////////////////////////////////////////////////
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function myDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myDoc().role == 'admin';
+    }
+
+    // Full (unrestricted) admin: admin role AND no permissions map.
+    function isFullAdmin() {
+      return isAdmin() && (!('permissions' in myDoc()) || myDoc().permissions == null);
+    }
+
+    // True when the doc id starts with "<uid>_" (saved / listenProgress / notes
+    // docs are keyed "<uid>_<audioId>").
+    function ownsDocId(docId) {
+      return signedIn() && docId.matches(request.auth.uid + '_.*');
+    }
+
+    // Becoming an admin through an emailed invitation. The invitation has to be
+    // pending, unexpired and addressed to the signed-in email, and it must be
+    // marked used in the same batch — so it works exactly once.
+    function acceptsAdminInvite(uid) {
+      let inviteId = request.resource.data.get('adminInviteId', '');
+      let invite = /databases/$(database)/documents/adminInvites/$(inviteId);
+      return inviteId is string && inviteId != ''
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['role', 'permissions', 'adminInviteId', 'adminSince'])
+        && request.resource.data.role == 'admin'
+        && !('permissions' in request.resource.data)
+        && resource.data.get('disabled', false) != true
+        && request.auth.token.get('email', '') != ''
+        && get(invite).data.status == 'pending'
+        && get(invite).data.email == request.auth.token.email.lower()
+        && get(invite).data.expiresAt > request.time
+        && getAfter(invite).data.status == 'accepted'
+        && getAfter(invite).data.acceptedBy == uid;
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Users
+    ////////////////////////////////////////////////////////////////////
+
+    match /users/{uid} {
+      // Your own profile, or an admin looking at anyone's. (Nobody else can
+      // read other people's emails, push tokens, downloads, playlists…)
+      allow read: if isSelf(uid) || isAdmin();
+
+      // Creating your own profile at sign-up: you can only ever make yourself
+      // a plain "user" — never an admin, never with a permissions map.
+      allow create: if isSelf(uid)
+        && request.resource.data.get('role', 'user') == 'user'
+        && !('permissions' in request.resource.data);
+
+      // You may edit your own profile but never your role / permissions /
+      // disabled flags. Admins may edit anyone's, but only a FULL admin may
+      // change role or permissions (stops a restricted admin promoting
+      // themselves or others).
+      allow update: if (isSelf(uid)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(['role', 'permissions', 'disabled', 'disabledReason', 'disabledAt']))
+        || (isAdmin()
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'permissions'])
+              || isFullAdmin()))
+        || (isSelf(uid) && acceptsAdminInvite(uid));
+
+      // Delete your own account, or (admin) remove a user.
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Admin invitations (Admin → Auth → Admins)
+    ////////////////////////////////////////////////////////////////////
+
+    // The id is a long random secret sent only to the invited email, so
+    // anyone holding it may read that one invitation (the accept screen needs
+    // to, before sign-in). Only full admins can list, create or cancel them.
+    match /adminInvites/{inviteId} {
+      allow get: if true;
+      allow list: if isFullAdmin();
+      allow create: if isFullAdmin()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email is string
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+      allow delete: if isFullAdmin();
+
+      // The only change anyone can make is the invited person using it up,
+      // together with becoming an admin.
+      allow update: if signedIn()
+        && resource.data.status == 'pending'
+        && resource.data.expiresAt > request.time
+        && request.auth.token.get('email', '') != ''
+        && request.auth.token.email.lower() == resource.data.email
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // App configuration
+    ////////////////////////////////////////////////////////////////////
+
+    // Maintenance mode, sign-up limits, AI toggle, Liquid Screen… read by
+    // everyone (the app needs it before sign-in), written by admins.
+    match /appConfig/status {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Dev Info page content.
+    match /appConfig/devInfo {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin PIN hash/salt + settings. Any admin must read it (to check their
+    // PIN); only a full admin may change it. NEVER readable by the public.
+    match /appConfig/adminSecurity {
+      allow read: if isAdmin();
+      allow write: if isFullAdmin();
+
+      match /passkeys/{passkeyId} {
+        allow read: if isAdmin();
+        allow write: if isFullAdmin();
+      }
+    }
+
+    // Extra pages under Admin → Analytics (links to Clarity, Google Analytics…).
+    match /appConfig/analyticsPages {
+      allow read, write: if isAdmin();
+    }
+
+    // Saved copy of the Microsoft Clarity export (the API allows only 10
+    // calls a day, so admins share one cached result).
+    match /appConfig/clarityInsights {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin-log retention setting.
+    match /appConfig/adminLogRetention {
+      allow read, write: if isAdmin();
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Audio library + AI features
+    ////////////////////////////////////////////////////////////////////
+
+    match /audio/{audioId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+
+      // Admins edit freely. Any signed-in listener may only touch the AI
+      // summary fields — that is what the summarize-audio function writes
+      // with the listener's own token (and what "Delete summary" clears).
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['aiSummary', 'aiSummaryPending', 'aiSummaryPendingAt']));
+    }
+
+    // Timestamped transcripts. summarize-audio creates one (and its AI
+    // sections/topics) with the listener's token; only admins can overwrite
+    // the transcript text afterwards or save corrections (edits,
+    // speakerLabels, editedAt).
+    match /transcripts/{audioId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.keys()
+               .hasOnly(['segments', 'language', 'duration', 'createdAt', 'sections', 'topics']));
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sections', 'topics']));
+      allow delete: if isAdmin();
+    }
+
+    // One row each time someone runs "Summarize with AI" (written by the
+    // summarize-audio function as the caller). Append-only; admins read it.
+    match /aiSummaryLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Public content, admin-managed
+    ////////////////////////////////////////////////////////////////////
+
+    match /notices/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pageNotices/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Popups / banners / corner alerts built in Admin → Popups.
+    match /popups/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Replies to a popup's form — anyone can answer (guests included); only
+    // admins can read or clear them.
+    match /popupSubmissions/{id} {
+      allow create: if request.resource.data.popupId is string
+        && (request.resource.data.get('userId', null) == null || isSelf(request.resource.data.userId));
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /pages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /history/{entryId} {
+        allow read, create: if isAdmin();
+        allow update, delete: if false;
+      }
+    }
+
+    match /resources/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /resourceCategories/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /resourceSections/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /doctrineWeeks/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /announcements/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Push-notification campaigns (created by the sendPushNotification
+    // Cloud Function; the popup shows the latest one to everyone).
+    match /notifications/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Per-user "seen / opened" markers.
+      match /interactions/{uid} {
+        allow read: if isSelf(uid) || isAdmin();
+        allow create, update: if isSelf(uid);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Who has dismissed / opened a notification popup (guests record as "guest").
+    match /notificationViews/{id} {
+      allow create: if request.resource.data.userId is string
+        && (request.resource.data.userId == 'guest' || isSelf(request.resource.data.userId));
+      allow read: if isAdmin()
+        || resource.data.userId == 'guest'
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // Sign-up links / referral sources (admin tooling only).
+    match /entrancePoints/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Notices: replies, feature suggestions
+    ////////////////////////////////////////////////////////////////////
+
+    // Replies to a notice's input (polls, forms…). Anyone can answer —
+    // guests included; only admins can read or clear them.
+    match /noticeSubmissions/{id} {
+      allow create: if request.resource.data.noticeId is string
+        && (request.resource.data.get('userId', null) == null || isSelf(request.resource.data.userId));
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /suggestions/{id} {
+      allow read: if true;
+
+      // Anyone can suggest ("anon" when signed out); a signed-in author's
+      // userId must be their own.
+      allow create: if request.resource.data.title is string
+        && request.resource.data.details is string
+        && (request.resource.data.get('userId', 'anon') == 'anon' || isSelf(request.resource.data.userId));
+
+      // Signed-in users may vote / un-vote (their own uid added to or
+      // removed from `voters`); admins can change anything (status, …).
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'voters'])
+          && ((request.auth.uid in request.resource.data.voters)
+              != (request.auth.uid in resource.data.get('voters', []))));
+
+      allow delete: if isAdmin();
+    }
+
+    // "Report a Problem" (profile sidebar). A signed-in person creates their own
+    // report and can read their own (with the replies); the only change they
+    // may make is clearing the "you have a new reply" flag. Admins read, tag,
+    // reply to and delete everything.
+    match /problemReports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userEmail', 'title', 'details', 'createdAt', 'tags', 'replies', 'adminSeen', 'userUnread'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.details is string
+        && request.resource.data.details.size() > 0 && request.resource.data.details.size() <= 3000
+        && request.resource.data.tags == []
+        && request.resource.data.replies == []
+        && request.resource.data.adminSeen == false
+        && request.resource.data.userUnread == false
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userUnread'])
+            && request.resource.data.userUnread == false);
+      allow delete: if isAdmin();
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Analytics & audit trails
+    ////////////////////////////////////////////////////////////////////
+
+    // App events (page visits, logins…). Anyone can write one — including
+    // guests — but a signed-in userId must be the writer's own. Only admins
+    // can read them (they contain emails and device details). Never edited.
+    match /logs/{logId} {
+      allow create: if request.resource.data.event is string
+        && request.resource.data.keys().size() <= 60
+        && (request.resource.data.get('userId', null) == null || isSelf(request.resource.data.userId));
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // One row per play (guests included) for the Audio Stats page.
+    match /appUsage/{id} {
+      allow create: if request.resource.data.sermonId is string
+        && (request.resource.data.get('userId', null) == null || isSelf(request.resource.data.userId));
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Admin action log. Any admin appends their own entries; only admins
+    // read; old entries can be pruned (retention) but never edited.
+    match /adminActions/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.adminId == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Daily sign-up counter used for the "max sign-ups per day" limit.
+    // Readable by all (checked during sign-up); a signed-in user may bump
+    // it by exactly one.
+    match /registrationCounts/{day} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+        && request.resource.data.count == (resource == null ? 1 : resource.data.get('count', 0) + 1);
+      allow delete: if false;
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Per-user data (keyed "<uid>_<audioId>" or by uid)
+    ////////////////////////////////////////////////////////////////////
+
+    // Liked sermons.
+    match /saved/{docId} {
+      allow read: if isAdmin() || ownsDocId(docId) || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if ownsDocId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin() || ownsDocId(docId);
+    }
+
+    // Resume position / listen status.
+    match /listenProgress/{docId} {
+      allow read: if isAdmin() || ownsDocId(docId) || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if ownsDocId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin() || ownsDocId(docId);
+    }
+
+    // Sermon notes, bookmarks, entries.
+    match /notes/{docId} {
+      allow read: if isAdmin() || ownsDocId(docId) || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create, update: if ownsDocId(docId) && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin() || ownsDocId(docId);
+    }
+
+    // Listening stats / goals totals (doc id = uid).
+    match /userStats/{uid} {
+      allow read, write: if isSelf(uid);
+      allow read, delete: if isAdmin();
+    }
+
+    // Older per-listen history (read-only for the person it belongs to).
+    match /listens/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Public copies of shared playlists (private ones live on the user doc).
+    match /playlists/{id} {
+      // `resource == null` lets a "does it exist?" lookup answer "no" instead
+      // of an error.
+      allow read: if resource == null
+        || resource.data.get('public', false) == true
+        || isSelf(resource.data.get('ownerId', ''));
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if resource == null || isSelf(resource.data.get('ownerId', ''));
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // AI agent access (Admin → AI Agents)
+    ////////////////////////////////////////////////////////////////////
+
+    // API-key hashes and the scopes each key grants — full admins only.
+    match /agentKeys/{id} {
+      allow read, write: if isFullAdmin();
+    }
+
+    // OAuth connector state: written and read only by the agent-api edge
+    // function (service credentials, which ignore these rules).
+    match /agentOAuthClients/{id} { allow read, write: if false; }
+    match /agentOAuthCodes/{id}   { allow read, write: if false; }
+    match /agentOAuthTokens/{id}  { allow read, write: if false; }
+

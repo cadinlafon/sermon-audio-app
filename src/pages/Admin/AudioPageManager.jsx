@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, doc, getDocs, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getDocs, query, updateDoc, where } from "../../lib/firestore";
 import { db } from "../../firebase";
 import { useShutdown } from "../../context/ShutdownContext";
 import { useModulePermissions } from "../../hooks/usePermissions";

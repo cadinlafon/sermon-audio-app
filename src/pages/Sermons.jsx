@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where } from "../lib/firestore";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import useAudioList from "../hooks/useAudioList";
 import usePageNotices from "../hooks/usePageNotices";

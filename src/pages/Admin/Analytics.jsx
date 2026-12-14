@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { db, auth } from "../../firebase";
 import { supabase } from "../../supabase";
 import { buildActivityDigest, periodStart } from "../../utils/activityDigest";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where } from "../../lib/firestore";
 import { startOfToday, summarizeToday } from "../../utils/todayActivity";
 import ClarityInsights from "../../components/Admin/ClarityInsights";
 import { FEATURES } from "../../church";

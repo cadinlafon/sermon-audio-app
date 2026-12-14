@@ -15,7 +15,7 @@ import {
   resetPageToDefaults,
   fetchPageHistory,
 } from "../../lib/pageManagerFirestore";
-import { Timestamp } from "firebase/firestore";
+import { Timestamp } from "../../lib/firestore";
 import LockedScreen from "../PageStates/LockedScreen";
 import MaintenanceScreen from "../PageStates/MaintenanceScreen";
 import ComingSoonScreen from "../PageStates/ComingSoonScreen";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { auth, db } from "../../firebase";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "../../lib/firestore";
 
 export default function Notifications() {
 

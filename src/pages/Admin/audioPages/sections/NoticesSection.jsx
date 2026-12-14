@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "../../../../lib/firestore";
 import { db } from "../../../../firebase";
 import { Card, Field, Select, TextInput, TextArea, Toggle, Button, CheckGrid, input } from "../ui";
 import { NOTICE_TYPES, NOTICE_PLACEMENTS, DEFAULT_CATEGORIES } from "../../../../data/audioPageDefaults";

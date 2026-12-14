@@ -7,13 +7,14 @@ const { HttpsError, onCall, onRequest } = require("firebase-functions/v2/https")
 
 initializeApp();
 
-// Both church apps share this Firebase project. Each has its own Firestore
-// database: Palouse Fellowship = "(default)", Valley Covenant = "valley-covenant".
-const CHURCH_DATABASES = { pf: "(default)", vc: "valley-covenant" };
-function churchDb(app) {
-  const id = CHURCH_DATABASES[app || "pf"];
-  if (!id) throw new HttpsError("invalid-argument", "Unknown app");
-  return id === "(default)" ? getFirestore() : getFirestore(id);
+// Both church apps share this Firebase project and its one Firestore
+// database. Palouse Fellowship's collections are at the top level; Valley
+// Covenant's live under churches/vc/ (churches/vc/users, …).
+const CHURCH_ROOTS = { pf: "", vc: "churches/vc/" };
+function churchCollection(app, name) {
+  const root = CHURCH_ROOTS[app || "pf"];
+  if (root === undefined) throw new HttpsError("invalid-argument", "Unknown app");
+  return getFirestore().collection(`${root}${name}`);
 }
 
 const GITHUB_WEBHOOK_SECRET = defineSecret("GITHUB_WEBHOOK_SECRET");
@@ -147,8 +148,9 @@ exports.sendPushNotification = onCall(async (request) => {
 
   // Admin role is checked in the calling church's own database, so a PF
   // admin isn't automatically a VC admin (and vice versa).
-  const db = churchDb(request.data?.app);
-  const userDoc = await db.collection("users").doc(request.auth.uid).get();
+  const app = request.data?.app;
+  const users = churchCollection(app, "users");
+  const userDoc = await users.doc(request.auth.uid).get();
 
   if (!userDoc.exists || userDoc.data().role !== "admin") {
     throw new HttpsError("permission-denied", "Not admin");
@@ -166,20 +168,20 @@ exports.sendPushNotification = onCall(async (request) => {
   const tokens = [];
 
   if (targetUserId === "all") {
-    const usersSnap = await db.collection("users").get();
+    const usersSnap = await users.get();
 
     usersSnap.forEach((doc) => {
       const token = doc.data().fcmToken || doc.data().pushToken;
       if (token) tokens.push(token);
     });
   } else {
-    const targetDoc = await db.collection("users").doc(targetUserId).get();
+    const targetDoc = await users.doc(targetUserId).get();
     const token = targetDoc.data()?.fcmToken || targetDoc.data()?.pushToken;
 
     if (token) tokens.push(token);
   }
 
-  await db.collection("notifications").add({
+  await churchCollection(app, "notifications").add({
     title,
     body,
     targetUserId,

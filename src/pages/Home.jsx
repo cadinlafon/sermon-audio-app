@@ -10,7 +10,7 @@ import {
   getDocs,
   doc,
   getDoc,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { logEvent } from "../utils/logEvent";
 import { useAudioPlayer } from "../context/AudioPlayerContext";

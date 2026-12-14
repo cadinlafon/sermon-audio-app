@@ -8,7 +8,7 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../../lib/firestore";
 import { useAuth } from "../../context/AuthContext";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { deletePrivateAudio } from "../../utils/privateAudioUpload";

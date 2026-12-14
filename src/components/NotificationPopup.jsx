@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { collection, query, where, getDocs, orderBy, limit, addDoc } from "firebase/firestore"
+import { collection, query, where, getDocs, orderBy, limit, addDoc } from "../lib/firestore"
 import { db, auth } from "../firebase"
 import { logEvent } from "../utils/logEvent"
 import { useNavigate } from "react-router-dom"

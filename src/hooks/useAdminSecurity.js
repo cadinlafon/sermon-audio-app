@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { doc, onSnapshot, setDoc, updateDoc, collection, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { doc, onSnapshot, setDoc, updateDoc, collection, deleteDoc, serverTimestamp } from "../lib/firestore";
 import { db } from "../firebase";
 import {
   DEFAULT_REQUIRE_PIN_FOR,

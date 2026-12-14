@@ -9,7 +9,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
-} from "firebase/firestore";
+} from "../../lib/firestore";
 import {
   ResponsiveContainer,
   LineChart,

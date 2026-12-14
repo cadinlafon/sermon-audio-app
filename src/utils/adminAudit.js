@@ -10,7 +10,7 @@ import {
   query,
   where,
   Timestamp,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { auth, db } from "../firebase";
 
 // Scoped to "core" admin actions only, per the owner's explicit call — this

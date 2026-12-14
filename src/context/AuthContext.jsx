@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { clearSessionChoice, sessionExpired, touchSession } from "../utils/staySignedIn";
 

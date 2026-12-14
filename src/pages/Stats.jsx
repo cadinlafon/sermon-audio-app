@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { db, auth } from "../firebase";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "../lib/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 
 const BADGES = [

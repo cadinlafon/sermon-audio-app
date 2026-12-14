@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where } from "../../lib/firestore";
 import { db } from "../../firebase";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { usePopups } from "../../context/PopupContext";

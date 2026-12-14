@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "../lib/firestore";
 import { DEFAULT_IDLE_MINUTES, clampIdleMinutes } from "../utils/adminIdle";
 import { db } from "../firebase";
 

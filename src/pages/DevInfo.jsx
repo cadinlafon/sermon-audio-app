@@ -1,6 +1,6 @@
 import RichText from "../components/RichText";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../lib/firestore";
 import { db } from "../firebase";
 import { DEV_INFO_DEFAULTS, mergeDevInfo } from "../data/devInfoDefaults";
 import { isHttpUrl } from "../lib/resourceTypes";

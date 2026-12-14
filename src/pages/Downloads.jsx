@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { useToast } from "../context/ToastContext";

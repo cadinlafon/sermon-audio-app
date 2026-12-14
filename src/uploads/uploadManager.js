@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, serverTimestamp, setDoc } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { cancelledError, deletePrivateAudio, uploadPrivateAudio } from "../utils/privateAudioUpload";
 import { createTranscriptionCopy } from "../utils/transcodeForTranscription";

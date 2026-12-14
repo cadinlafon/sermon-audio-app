@@ -9,7 +9,7 @@ import {
   query,
   orderBy,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../lib/firestore";
 
 export default function Suggest() {
   const [suggestions, setSuggestions] = useState([]);

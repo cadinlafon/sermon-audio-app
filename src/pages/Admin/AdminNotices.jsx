@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { db } from "../../firebase";
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, where } from "firebase/firestore";
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, where } from "../../lib/firestore";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import RichTextField from "../../components/Admin/RichTextField";
 import ButtonsEditor from "../../components/Admin/ButtonsEditor";

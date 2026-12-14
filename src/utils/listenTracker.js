@@ -7,7 +7,7 @@ import {
   collection,
   increment,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../lib/firestore";
 
 const statsRef = (userId) => doc(db, "userStats", userId);
 

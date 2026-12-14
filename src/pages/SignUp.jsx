@@ -9,7 +9,7 @@ import {
   setDoc,
   serverTimestamp,
   getDoc,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { auth, db, googleProvider } from "../firebase";
 import googleLogo from "../assets/auth/google-logo.png";
 import { logEvent } from "../utils/logEvent";

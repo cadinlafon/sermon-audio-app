@@ -1,5 +1,5 @@
 import { auth, db } from "../firebase";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "../lib/firestore";
 import { supabase } from "../supabase";
 import { uploadPrivateAudio } from "./privateAudioUpload";
 import { createTranscriptionCopy } from "./transcodeForTranscription";

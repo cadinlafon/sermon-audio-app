@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
-import { CORS_ALLOW_HEADERS, firestoreDb, isChurchKey, serveForChurch, storagePrefix } from "../_shared/church.ts";
+import { CORS_ALLOW_HEADERS, firestoreDocs, isChurchKey, serveForChurch, storagePrefix } from "../_shared/church.ts";
 
 // PF_-prefixed since this Supabase project is shared with other apps —
 // generic names like BACKBLAZE_KEY_ID would collide with their secrets.
@@ -41,7 +41,7 @@ async function requireAdmin(r: Request) {
   const token = r.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !projectId) throw new Error("unauthorized");
   const { payload } = await jwtVerify(token, jwks, { audience: projectId, issuer: `https://securetoken.google.com/${projectId}` });
-  const user = await fetchWithRetry(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/${firestoreDb()}/documents/users/${payload.sub}`, { headers: { Authorization: `Bearer ${token}` } });
+  const user = await fetchWithRetry(`${firestoreDocs(projectId)}users/${payload.sub}`, { headers: { Authorization: `Bearer ${token}` } });
   // Say WHY when the admin check fails (the app shows this to the admin):
   // "your profile couldn't be read" and "your profile isn't an admin" need
   // very different fixes, and both used to look identical.

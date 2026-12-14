@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { db } from "../../firebase";
-import { collection, getDocs, query, orderBy, limit } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, limit } from "../../lib/firestore";
 
 export default function Dashboard() {
   const [totalUsers, setTotalUsers] = useState(0);

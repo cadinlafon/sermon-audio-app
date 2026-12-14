@@ -1,7 +1,7 @@
 import RichTextField from "../../components/Admin/RichTextField";
 import { useEffect, useState } from "react";
 import { db } from "../../firebase";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "../../lib/firestore";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { logAdminAction } from "../../utils/adminAudit";
 

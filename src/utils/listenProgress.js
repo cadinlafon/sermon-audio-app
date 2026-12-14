@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "../lib/firestore";
 import { db } from "../firebase";
 
 // Below this many seconds in, a card still reads as "not started" —

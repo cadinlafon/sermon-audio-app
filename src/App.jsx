@@ -741,10 +741,12 @@ function App() {
                 element={<ModuleGate moduleKey="notifications"><AdminNotifications /></ModuleGate>}
               />
 
-              <Route
-                path="send-notifications"
-                element={<ModuleGate moduleKey="sendNotifications"><SendNotifactions /></ModuleGate>}
-              />
+              {FEATURES.pushNotifications && (
+                <Route
+                  path="send-notifications"
+                  element={<ModuleGate moduleKey="sendNotifications"><SendNotifactions /></ModuleGate>}
+                />
+              )}
 
               <Route
                 path="settings"

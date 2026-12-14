@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "../lib/firestore";
 
 // The list is ordered by `order`: the highest number is the NEWEST recording
 // (listeners see newest first). Normal uploads take the next number up.

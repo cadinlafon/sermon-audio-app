@@ -15,8 +15,9 @@ export default {
   // function (only shown after the human check).
   contactName: "Jonathan McIntosh",
 
-  // Firestore: PF keeps the project's original "(default)" database.
-  firestoreDatabaseId: "(default)",
+  // Firestore: PF's collections sit at the top of the project's database
+  // (audio, users, pages…), exactly where they always were.
+  firestoreRoot: "",
   // Backblaze: PF files stay at the root of the bucket (audio/…, images/…).
   storagePrefix: "",
 
@@ -27,5 +28,6 @@ export default {
     feedbackFormUrl: "https://pf-feedback.lovable.app",
     agentApi: true,                     // Admin → Agents (agent-api edge function)
     clarityInsights: true,              // Admin → Analytics → Clarity
+    pushNotifications: true,            // Admin → Send Push
   },
 };

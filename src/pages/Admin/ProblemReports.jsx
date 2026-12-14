@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query } from "../../lib/firestore";
 import { auth, db } from "../../firebase";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { logAdminAction } from "../../utils/adminAudit";

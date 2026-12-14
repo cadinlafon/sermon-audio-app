@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../../firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "../../lib/firestore";
 
 const TYPE_LABEL = { sundayschool: "Sunday School", homily: "Homily", sermon: "Sermon" };
 

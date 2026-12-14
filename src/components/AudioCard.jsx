@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../lib/firestore";
 import { toggleSaveSermon } from "../utils/saveSermon";
 import { fetchListenProgress } from "../utils/listenProgress";
 import { isDownloadedLocally, downloadForOffline, removeOfflineDownload, downloadForLater } from "../utils/offlineDownloads";

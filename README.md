@@ -256,24 +256,21 @@ src/                  shared app code (reads the church through src/church.js �
 public/               shared static files (nav icons, OneSignal worker); the church's public/ wins on a clash
 functions/            shared Firebase Cloud Functions (push takes { app: "pf" | "vc" })
 supabase/functions/   shared edge functions; _shared/church.ts picks the church from the X-App-Id header
-firestore.rules       deployed to both Firestore databases
+firestore/            security rules source (sermon-app rules written once; built into firestore.rules for PF and churches/vc/)
 ```
 
 | | Palouse Fellowship | Valley Covenant |
 |---|---|---|
 | Run / build | `npm run dev:pf` / `build:pf` | `npm run dev:vc` / `build:vc` |
-| Firestore database | `(default)` | `valley-covenant` |
+| Firestore (same database) | top-level: `audio/…`, `users/…` | under `churches/vc/`: `churches/vc/audio/…` |
 | Backblaze keys | `audio/…`, `images/…` | `vc/audio/…`, `vc/images/…` |
 | Hosting target | `pf` → dist/pf | `vc` → dist/vc |
 
 **Shared:** Firebase Auth accounts, What's New (`src/data/whatsNew.js`), all code and backends.
-**Separate:** everything in Firestore (users/roles, sermons, Sunday School, doctrine, notices, stats…).
+**Separate:** all Firestore data (users/roles, sermons, Sunday School, doctrine, notices, stats…). In app code always import Firestore from `src/lib/firestore.js` — it adds `churches/vc/` for VC automatically.
 Doctrine starts **off** for VC; turn it on in Admin → Doctrine once it's set up.
 
 ### One-time setup for VC
-1. Firebase console → Firestore → create database **`valley-covenant`** (same region as `(default)`), then `firebase deploy --only firestore:rules`.
-2. Hosting site `vc-audio-app` already exists — just `npm run deploy:vc`.
-3. Firebase Auth → Authorized domains: add `vc-audio-app.web.app`. Add it to the Cloudflare Turnstile site too.
-4. Redeploy the edge functions (`supabase functions deploy …`) and Cloud Functions so they understand `X-App-Id` / `app`.
-5. Sign up in the VC app, then set your `users/{uid}.role` to `"admin"` in the **valley-covenant** database.
-6. Create Firestore composite indexes in the `valley-covenant` database (copy the ones `(default)` has; the console links them from errors).
+1. Firebase Auth → Authorized domains: add `vc-audio-app.web.app`. Add it to the Cloudflare Turnstile site too.
+2. Sign up in the VC app, then in Firestore set `churches/vc/users/{uid}.role` to `"admin"`.
+3. Send Push is hidden for VC until the `sendPushNotification` Cloud Function is redeployed (needs Secret Manager + `GITHUB_WEBHOOK_SECRET` for `logGitHubDeployment`); then set `pushNotifications: true` in `Valley Covenant/church.config.js`.

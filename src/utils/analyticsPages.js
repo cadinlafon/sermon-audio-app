@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "../lib/firestore";
 import { db } from "../firebase";
 import { isHttpUrl } from "../lib/resourceTypes";
 

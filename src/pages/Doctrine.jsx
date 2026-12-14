@@ -2,7 +2,7 @@ import DoctrineBanner, { bannerSettings } from "../components/DoctrineBanner";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { db } from "../firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../lib/firestore";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { DOCTRINE_SCHEDULE } from "@church/data/doctrineSchedule.js";
 import RichText from "../components/RichText";

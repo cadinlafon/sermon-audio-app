@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { doc, setDoc, deleteDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, deleteDoc, getDoc, serverTimestamp } from "../lib/firestore";
 
 export const toggleSaveSermon = async (userId, sermon) => {
   if (!userId) return;

@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, increment, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, increment, serverTimestamp } from "../lib/firestore";
 import { db } from "../firebase";
 
 // Client-side only, same as the rest of this app's admin controls —

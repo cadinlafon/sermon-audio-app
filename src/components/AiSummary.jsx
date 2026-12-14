@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { deleteField, doc, getDoc, updateDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, updateDoc } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { supabase } from "../supabase";
 import { useShutdown } from "../context/ShutdownContext";

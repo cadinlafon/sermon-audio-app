@@ -4,7 +4,7 @@ import {
   updateEmail, updatePassword, deleteUser, signOut,
   EmailAuthProvider, reauthenticateWithCredential,
 } from "firebase/auth";
-import { doc, getDoc, updateDoc, deleteDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc, deleteDoc } from "../../lib/firestore";
 
 export default function Account() {
   const user = auth.currentUser;

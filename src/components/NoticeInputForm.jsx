@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { db } from "../firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "../lib/firestore";
 import HumanCheck from "./HumanCheck";
 import { normalizeHex, readableOn } from "../lib/colors";
 import {

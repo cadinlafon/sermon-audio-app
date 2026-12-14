@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../lib/firestore";
 import { db } from "../firebase";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { formatTime } from "../utils/notes";

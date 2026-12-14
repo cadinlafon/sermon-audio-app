@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { auth, db } from "../../firebase";
-import { collection, getDocs, updateDoc, deleteDoc, deleteField, doc } from "firebase/firestore";
+import { collection, getDocs, updateDoc, deleteDoc, deleteField, doc } from "../../lib/firestore";
 import { supabase } from "../../supabase";
 import { deletePrivateAudio, uploadPrivateAudio } from "../../utils/privateAudioUpload";
 import { createTranscriptionCopy } from "../../utils/transcodeForTranscription";

@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { supabase } from "../supabase";
 import { formatTime } from "./notes";

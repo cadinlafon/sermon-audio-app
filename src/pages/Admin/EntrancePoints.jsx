@@ -8,7 +8,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-} from "firebase/firestore";
+} from "../../lib/firestore";
 
 import { db } from "../../firebase";
 

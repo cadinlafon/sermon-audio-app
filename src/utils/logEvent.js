@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, serverTimestamp, setDoc } from "../lib/firestore";
 import { db, auth } from "../firebase";
 import { getTrafficData } from "./trafficSource";
 

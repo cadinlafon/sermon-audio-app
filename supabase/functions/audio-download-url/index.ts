@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
-import { CORS_ALLOW_HEADERS, firestoreDb, isChurchKey, serveForChurch, storagePrefix } from "../_shared/church.ts";
+import { CORS_ALLOW_HEADERS, firestoreDocs, isChurchKey, serveForChurch, storagePrefix } from "../_shared/church.ts";
 
 // PF_-prefixed since this Supabase project is shared with other apps —
 // generic names like BACKBLAZE_KEY_ID would collide with their secrets.
@@ -99,7 +99,7 @@ serveForChurch(async (request) => {
     const token = await optionalFirebaseToken(request);
     const col = typeof collection === "string" && ALLOWED_COLLECTIONS.has(collection) ? collection : "audio";
     if (typeof audioId !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(audioId)) return respond(request, { error: "Invalid audio." }, 400);
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/${col}/${audioId}` +
+    const firestoreUrl = `${firestoreDocs(firebaseProjectId)}${col}/${audioId}` +
       (!token && firebaseApiKey ? `?key=${encodeURIComponent(firebaseApiKey)}` : "");
     const record = await fetchWithRetry(
       firestoreUrl,

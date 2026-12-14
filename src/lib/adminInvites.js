@@ -10,7 +10,7 @@
 // unexpired and addressed to the email they're signed in with.
 ////////////////////////////////////////////////////////////////
 
-import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } from "./firestore";
 import { db } from "../firebase";
 
 export const INVITE_DAYS = 7;

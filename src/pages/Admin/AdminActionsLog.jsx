@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, onSnapshot } from "firebase/firestore";
+import { collection, getDocs, onSnapshot } from "../../lib/firestore";
 import { db } from "../../firebase";
 import { ADMIN_ACTION_CATEGORIES, fetchRetentionDays, setRetentionDays, purgeAdminActionsOlderThan } from "../../utils/adminAudit";
 import { downloadJson } from "../../utils/userAdmin";

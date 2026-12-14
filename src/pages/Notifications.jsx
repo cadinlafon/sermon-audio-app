@@ -9,7 +9,7 @@ import {
   getDoc,
   updateDoc,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../lib/firestore";
 import { useNavigate } from "react-router-dom";
 
 export default function Notifications() {

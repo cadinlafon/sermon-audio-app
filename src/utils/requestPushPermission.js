@@ -1,6 +1,6 @@
 import { messaging } from "../firebase";
 import { getToken } from "firebase/messaging";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc } from "../lib/firestore";
 import { db, auth } from "../firebase";
 
 export async function requestPushPermission() {

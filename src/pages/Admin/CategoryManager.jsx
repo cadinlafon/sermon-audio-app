@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { db } from "../../firebase";
-import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "../../lib/firestore";
 
 // Generic admin CRUD list for a simple {name, order} Firestore
 // collection — used for both resource Categories and resource

@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { supabase } from "../supabase";
 

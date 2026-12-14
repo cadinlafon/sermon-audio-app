@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { usePlaylists, playlistDuration, COVER_EMOJIS, COVER_COLORS } from "../context/PlaylistContext";
 import { useAudioPlayer } from "../context/AudioPlayerContext";

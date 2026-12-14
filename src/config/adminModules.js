@@ -7,7 +7,7 @@ import { FEATURES } from "../church";
 
 // Modules that need per-church setup (church.config.js → features) are
 // dropped from the list for a church that doesn't have them yet.
-const NEEDS_FEATURE = { agents: "agentApi" };
+const NEEDS_FEATURE = { agents: "agentApi", sendNotifications: "pushNotifications" };
 
 export const ADMIN_MODULES = [
   { key: "dashboard", path: "dashboard", label: "Dashboard", icon: "📊", actions: ["view"] },

@@ -1,14 +1,10 @@
 {
-  "firestore": [
-    {
-      "database": "(default)",
-      "rules": "firestore.rules"
-    },
-    {
-      "database": "valley-covenant",
-      "rules": "firestore.rules"
-    }
-  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "predeploy": [
+      "node scripts/build-firestore-rules.mjs"
+    ]
+  },
   "functions": [
     {
       "source": "functions",

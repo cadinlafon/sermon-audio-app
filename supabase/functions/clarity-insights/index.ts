@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
-import { CORS_ALLOW_HEADERS, firestoreDb, serveForChurch } from "../_shared/church.ts";
+import { CORS_ALLOW_HEADERS, firestoreDocs, serveForChurch } from "../_shared/church.ts";
 
 // Microsoft Clarity "project live insights" export API.
 // Docs: https://learn.microsoft.com/clarity/setup-and-installation/clarity-data-export-api
@@ -74,7 +74,7 @@ async function requireAdmin(request: Request) {
   }
 
   const response = await fetchWithRetry(
-    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/users/${uid}`,
+    `${firestoreDocs(firebaseProjectId)}users/${uid}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   const record = response.ok ? await response.json() : null;

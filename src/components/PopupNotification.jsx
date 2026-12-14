@@ -9,7 +9,7 @@ import {
   doc,
   setDoc,
   serverTimestamp
-} from "firebase/firestore";
+} from "../lib/firestore";
 
 export default function PopupNotification() {
   const [notification, setNotification] = useState(null);

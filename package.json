@@ -14,7 +14,8 @@
     "preview:vc": "CHURCH=vc vite preview",
     "deploy": "KEEP_RELEASE_NOTES=1 npm run deploy:pf && npm run deploy:vc",
     "deploy:pf": "npm run build:pf && CHURCH=pf firebase deploy --only hosting:pf",
-    "deploy:vc": "npm run build:vc && CHURCH=vc firebase deploy --only hosting:vc"
+    "deploy:vc": "npm run build:vc && CHURCH=vc firebase deploy --only hosting:vc",
+    "rules": "node scripts/build-firestore-rules.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, Timestamp } from "../lib/firestore";
 import { db, auth } from "../firebase";
 
 // Keys are generated in the browser, shown once, and only their SHA-256 hash

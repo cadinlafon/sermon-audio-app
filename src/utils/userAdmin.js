@@ -10,7 +10,7 @@ import {
   where,
   getDocs,
   serverTimestamp,
-} from "firebase/firestore";
+} from "../lib/firestore";
 
 // Client-side enforcement, same model as the rest of this admin panel —
 // there's no Firebase Admin SDK credential wired up here, so this

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot } from "../lib/firestore";
 import { db } from "../firebase";
 import { PAGE_REGISTRY } from "../pageRegistry";
 import { getEffectiveConfig, mergeBaseConfig } from "../lib/pageManager";

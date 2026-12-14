@@ -6,7 +6,7 @@ import {
   doc,
   updateDoc,
   deleteField,
-} from "firebase/firestore";
+} from "../../lib/firestore";
 import { ADMIN_MODULES, blankPermissions, NO_ACCESS_MESSAGE } from "../../config/adminModules";
 import { useModulePermissions, usePermissions } from "../../hooks/usePermissions";
 import { useAuth } from "../../context/AuthContext";

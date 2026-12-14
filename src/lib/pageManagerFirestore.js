@@ -16,7 +16,7 @@ import {
   orderBy,
   writeBatch,
   Timestamp,
-} from "firebase/firestore";
+} from "./firestore";
 import { db } from "../firebase";
 
 // Fields worth recording in the audit log when they change.

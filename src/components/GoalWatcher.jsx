@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "../lib/firestore";
 import { db } from "../firebase";
 import useGoalData from "../hooks/useGoalData";
 import { goalProgress, fmtMinutes } from "../utils/goals";

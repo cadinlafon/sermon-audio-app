@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../lib/firestore";
 import { auth, db } from "../firebase";
 import { trackListenTime, trackPlay, recordListen, noteSession } from "../utils/listenTracker";
 import { saveListenProgress } from "../utils/listenProgress";

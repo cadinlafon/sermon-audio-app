@@ -2,7 +2,7 @@ import RichText from "../components/RichText";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { db } from "../firebase";
-import { doc, getDoc, collection, getDocs, query, where, documentId } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs, query, where, documentId } from "../lib/firestore";
 import { useAuth } from "../context/AuthContext";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import ResourceTypeIcon from "../components/ResourceTypeIcon";

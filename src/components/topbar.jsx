@@ -14,7 +14,7 @@ import {
   serverTimestamp,
   collection,
   getDocs,
-} from "firebase/firestore";
+} from "../lib/firestore";
 
 import { auth, db, googleProvider } from "../firebase";
 import { logEvent } from "../utils/logEvent";

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import { collection, getDocs, query, orderBy } from "../lib/firestore";
 import { useAuth } from "../context/AuthContext";
 import ResourceCard from "../components/ResourceCard";
 import ResourceSearch from "../components/ResourceSearch";
