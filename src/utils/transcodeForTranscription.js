@@ -63,9 +63,11 @@ async function decodeToMonoPCM(file, sampleRate) {
   return { float32: rendered.getChannelData(0), duration: decoded.duration };
 }
 
-function encodeInWorker(pcm16, sampleRate, bitrateKbps, onProgress) {
+function encodeInWorker(pcm16, sampleRate, bitrateKbps, onProgress, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(Object.assign(new Error("Cancelled."), { name: "AbortError" })); return; }
     const worker = new Worker(new URL("../workers/mp3Encoder.worker.js", import.meta.url), { type: "module" });
+    signal?.addEventListener("abort", () => { worker.terminate(); reject(Object.assign(new Error("Cancelled."), { name: "AbortError" })); }, { once: true });
 
     worker.onmessage = (event) => {
       const { type } = event.data;
@@ -91,10 +93,10 @@ function encodeInWorker(pcm16, sampleRate, bitrateKbps, onProgress) {
 // Returns a File ready to upload, or throws — callers should treat a
 // failure here as non-fatal (log it and fall back to the original
 // audio for transcription) rather than blocking the upload itself.
-export async function createTranscriptionCopy(file, onProgress) {
+export async function createTranscriptionCopy(file, onProgress, { signal } = {}) {
   const { float32, duration } = await decodeToMonoPCM(file, TARGET_SAMPLE_RATE);
   const bitrateKbps = chooseBitrateKbps(duration);
   const pcm16 = floatTo16BitPCM(float32);
-  const blob = await encodeInWorker(pcm16, TARGET_SAMPLE_RATE, bitrateKbps, onProgress);
+  const blob = await encodeInWorker(pcm16, TARGET_SAMPLE_RATE, bitrateKbps, onProgress, signal);
   return new File([blob], "transcription-copy.mp3", { type: "audio/mp3" });
 }

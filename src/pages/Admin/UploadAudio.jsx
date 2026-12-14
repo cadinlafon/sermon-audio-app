@@ -1,9 +1,8 @@
-import { useState, useRef } from "react";
-import { db } from "../../firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { uploadPrivateAudio } from "../../utils/privateAudioUpload";
-import { getNextAudioOrder, getBottomAudioOrder, ADD_TO_TOP, ADD_TO_BOTTOM } from "../../utils/audioOrder";
-import { createTranscriptionCopy } from "../../utils/transcodeForTranscription";
+import { useState, useRef, useEffect } from "react";
+import { ADD_TO_TOP, ADD_TO_BOTTOM } from "../../utils/audioOrder";
+import { cancelUpload, isActive, retryUpload, startUpload, watchJob } from "../../uploads/uploadManager";
+import { describeJob, useUploads } from "../../uploads/useUploads";
+import UnfinishedUploads from "../../components/Admin/UnfinishedUploads";
 import BulkUploadAudio from "./BulkUploadAudio";
 import UploadProgress from "../../components/UploadProgress";
 import AudioAdvancedOptions from "../../components/Admin/AudioAdvancedOptions";
@@ -12,23 +11,7 @@ import { advancedProblem, advancedToFields, emptyAdvanced } from "../../lib/audi
 import { useModulePermissions } from "../../hooks/usePermissions";
 import { useAdminPin } from "../../context/AdminPinContext";
 
-// Thrown to skip the AI transcription copy when the admin turned it off.
-class SkipTranscode extends Error {}
-
 const speakers = ["Jonathan McIntosh", "Rusty Olps", "Jason Farley", "Mark Thiele"];
-
-// Several forms can upload at once, and each one picks "the next order
-// number" by reading the collection — so the pick + write is queued to
-// keep two simultaneous uploads from getting the same number.
-let orderQueue = Promise.resolve();
-function addAudioDoc(data, position = ADD_TO_TOP) {
-  const run = orderQueue.then(async () => {
-    const order = position === ADD_TO_BOTTOM ? await getBottomAudioOrder() : await getNextAudioOrder();
-    return addDoc(collection(db, "audio"), { ...data, order, createdAt: serverTimestamp() });
-  });
-  orderQueue = run.catch(() => {});
-  return run;
-}
 
 function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }) {
   const perms = useModulePermissions("upload");
@@ -44,11 +27,16 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
   const [guestSpeaker, setGuestSpeaker] = useState("");
   const [makeAiCopy, setMakeAiCopy] = useState(true);
   const [file, setFile] = useState(null);
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(null);
+  // The upload itself runs in uploads/uploadManager.js so it survives leaving
+  // this page; this form just follows the one it started.
+  const [jobId, setJobId] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [justUploaded, setJustUploaded] = useState("");
+  const { jobs, results } = useUploads();
+  const job = jobs.find((j) => j.id === jobId) || null;
+  const uploading = starting || isActive(job);
   const [duration, setDuration] = useState(null);
   const [dragOver, setDragOver] = useState(false);
-  const [transcodeStatus, setTranscodeStatus] = useState("");
   const fileInputRef = useRef();
 
   const detectDuration = (f) => {
@@ -75,64 +63,52 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
     detectDuration(f);
   };
 
+  const resetForm = () => {
+    setTitle(""); setSeries(""); setSpeaker(""); setType("sermon"); setFile(null); setDuration(null);
+    setDate(""); setAdvanced(emptyAdvanced()); setGuestSpeaker(""); setMakeAiCopy(true);
+  };
+
   const handleUpload = async () => {
     if (!perms.requireEdit()) return;
     const finalSpeaker = guestSpeaker.trim() || speaker;
     if (!file || !title || !finalSpeaker) { alert("Title, speaker, and file are required."); return; }
     const advancedIssue = advancedProblem(advanced);
     if (advancedIssue) { alert(advancedIssue); return; }
-    if (!(await requirePin("uploadAudio"))) return;
+    setStarting(true);
+    if (!(await requirePin("uploadAudio"))) { setStarting(false); return; }
+    setJustUploaded("");
     // Where it goes is decided when you press Upload, even if you flip the
     // toggle while it uploads.
-    const placeAt = position;
-    setUploading(true);
-    setProgress(null);
-    try {
-      const audioStorageKey = await uploadPrivateAudio(file, setProgress);
-
-      setProgress(100);
-
-      // A smaller, speech-optimized copy for AI summaries — keeps long
-      // sermons under Groq's 25MB transcription cap. Best-effort: if
-      // this fails for any reason, the upload still succeeds and AI
-      // summaries just fall back to the original file (same as before
-      // this existed).
-      let transcribeStorageKey = null;
-      try {
-        if (!makeAiCopy) throw new SkipTranscode();
-        setTranscodeStatus("Preparing AI transcription copy…");
-        const transcodeFile = await createTranscriptionCopy(file, (p) => {
-          setTranscodeStatus(`Preparing AI transcription copy… ${Math.round(p * 100)}%`);
-        });
-        transcribeStorageKey = await uploadPrivateAudio(transcodeFile, () => {});
-      } catch (transcodeErr) {
-        if (!(transcodeErr instanceof SkipTranscode)) console.warn("Couldn't create a transcription-optimized copy; AI summaries will use the original file", transcodeErr);
-      }
-      setTranscodeStatus("");
-
-      await addAudioDoc({
+    setJobId(startUpload({
+      file,
+      position,
+      makeAiCopy,
+      data: {
         title,
         ...(series.trim() ? { series: series.trim() } : {}),
         speaker: finalSpeaker,
         type,
         ...(date ? { date } : {}),
         duration,
-        audioStorageKey,
-        ...(transcribeStorageKey ? { transcribeStorageKey } : {}),
         ...advancedToFields(advanced).fields,
-      }, placeAt);
-
-      setTitle(""); setSeries(""); setSpeaker(""); setType("sermon"); setFile(null); setDuration(null);
-      setDate(""); setAdvanced(emptyAdvanced()); setGuestSpeaker(""); setMakeAiCopy(true);
-      alert("Upload successful 🎉");
-    } catch (err) {
-      console.error(err);
-      alert(`Upload failed: ${err?.message || "unknown error"}`);
-    }
-    setUploading(false);
-    setProgress(null);
-    setTranscodeStatus("");
+      },
+    }));
+    setStarting(false);
   };
+
+  // While this form is on screen it shows the progress, so the floating box doesn't.
+  useEffect(() => (jobId ? watchJob(jobId) : undefined), [jobId]);
+
+  const result = jobId ? results[jobId] : null;
+  useEffect(() => {
+    if (result === "done") {
+      setJustUploaded(title);
+      resetForm();
+      setJobId(null);
+    } else if (result === "cancelled") {
+      setJobId(null);
+    }
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
 
@@ -225,15 +201,25 @@ function SingleUploadForm({ position, canAddAnother, onUploadAnother, onRemove }
         </AudioAdvancedOptions>
 
         {/* UPLOADING STATE */}
-        {uploading && (
+        {job && (
           <div style={fieldGroup}>
             <UploadProgress
-              percent={transcodeStatus ? null : progress}
-              totalBytes={file?.size}
-              label={transcodeStatus ? transcodeStatus : progress === null ? "Preparing upload…" : progress < 100 ? `Uploading… ${progress}%` : "Finishing up…"}
+              percent={job.phase === "preparing" || job.phase === "queued" || job.phase === "saving" ? null : job.stagePercent}
+              totalBytes={job.phase === "uploading" ? job.fileSize : undefined}
+              label={job.phase === "error" ? `Upload failed: ${job.error}` : job.phase === "uploading" ? `Uploading… ${job.stagePercent ?? 0}%` : describeJob(job)}
             />
+            {isActive(job) && (
+              <>
+                <span style={{ ...fieldHint, textAlign: "center" }}>You can leave this page — the upload keeps going in a small box. Keep the tab open.</span>
+                {job.phase !== "saving" && (
+                  <button type="button" style={removeBtn} onClick={() => { if (window.confirm("Cancel this upload?")) cancelUpload(job.id); }}>Cancel upload</button>
+                )}
+              </>
+            )}
+            {job.phase === "error" && <button type="button" style={uploadAnotherBtn} onClick={() => retryUpload(job.id)}>Try again</button>}
           </div>
         )}
+        {justUploaded && !job && <div role="status" style={successText}>✓ “{justUploaded}” uploaded successfully 🎉</div>}
 
         <div style={actionRow}>
           <button onClick={handleUpload} disabled={uploading || !perms.canEdit} style={{ ...(uploading || !perms.canEdit ? { ...uploadBtn, opacity: 0.6 } : uploadBtn), flex: 1 }}>
@@ -314,6 +300,8 @@ export default function UploadAudio() {
         </div>
       </div>
 
+      <UnfinishedUploads />
+
       {mode === "bulk" && <BulkUploadAudio speakers={speakers} position={position} />}
 
       {mode === "single" && (
@@ -369,6 +357,8 @@ const fieldGroup = { display: "flex", flexDirection: "column", gap: "6px" };
 const fieldLabel = { fontSize: "12px", fontFamily: "sans-serif", color: "var(--color-9b7040)", letterSpacing: "0.06em", textTransform: "uppercase" };
 
 const fieldHint = { fontSize: "12px", fontFamily: "sans-serif", color: "var(--color-9b7040)", lineHeight: 1.45 };
+
+const successText = { fontSize: "14px", fontFamily: "sans-serif", fontWeight: 600, color: "var(--color-2f8a4a)", textAlign: "center" };
 
 const row2 = { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" };
 

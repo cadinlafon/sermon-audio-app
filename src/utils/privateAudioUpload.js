@@ -11,7 +11,12 @@ export async function functionErrorMessage(error, fallback) {
   return status ? `${reason} (${status})` : reason;
 }
 
-export async function uploadPrivateAudio(file, onProgress) {
+export function cancelledError() {
+  return Object.assign(new Error("Upload cancelled."), { name: "AbortError" });
+}
+
+// `signal` (AbortSignal) cancels the transfer. `onProgress` gets (percent, bytesSent, bytesTotal).
+export async function uploadPrivateAudio(file, onProgress, { signal } = {}) {
   const user = auth.currentUser;
   if (!user) throw new Error("Please sign in.");
   const token = await user.getIdToken();
@@ -25,6 +30,7 @@ export async function uploadPrivateAudio(file, onProgress) {
   const sha1 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", await file.arrayBuffer())))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+  if (signal?.aborted) throw cancelledError();
 
   // XMLHttpRequest is used here (instead of fetch) specifically because
   // fetch has no way to report upload progress — xhr.upload.onprogress
@@ -39,7 +45,7 @@ export async function uploadPrivateAudio(file, onProgress) {
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
+        onProgress(Math.round((event.loaded / event.total) * 100), event.loaded, event.total);
       }
     };
 
@@ -49,7 +55,8 @@ export async function uploadPrivateAudio(file, onProgress) {
     };
 
     xhr.onerror = () => reject(new Error("Backblaze rejected the audio upload."));
-    xhr.onabort = () => reject(new Error("Upload cancelled."));
+    xhr.onabort = () => reject(cancelledError());
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
 
     xhr.send(file);
   });

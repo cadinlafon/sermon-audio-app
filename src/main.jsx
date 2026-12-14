@@ -13,6 +13,7 @@ import { PlaylistProvider } from "./context/PlaylistContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PopupProvider } from "./context/PopupContext";
 import ViewportShell from "./components/ViewportShell";
+import UploadDock from "./components/UploadDock";
 import "./theme-tokens.css";
 import "./liquid-glass.css";
 import "./viewport.css";
@@ -44,6 +45,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
                   <PlaylistProvider>
                     <PopupProvider>
                       <App />
+                      {/* uploads in progress follow you around the app */}
+                      <UploadDock />
                     </PopupProvider>
                   </PlaylistProvider>
                 </ToastProvider>

@@ -1,10 +1,8 @@
 import UploadProgress from "../../components/UploadProgress";
-import { useRef, useState } from "react";
-import { db } from "../../firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { uploadPrivateAudio } from "../../utils/privateAudioUpload";
+import { useEffect, useRef, useState } from "react";
 import { getNextAudioOrder, getBottomAudioOrder, ADD_TO_BOTTOM } from "../../utils/audioOrder";
-import { createTranscriptionCopy } from "../../utils/transcodeForTranscription";
+import { cancelUpload, isActive, startUpload, watchJob } from "../../uploads/uploadManager";
+import { useUploads } from "../../uploads/useUploads";
 import {
   expandToAudioFiles,
   filesFromDataTransferItems,
@@ -24,8 +22,9 @@ export default function BulkUploadAudio({ speakers, position }) {
   const [defaultSpeaker, setDefaultSpeaker] = useState("");
   const [defaultType, setDefaultType] = useState("sermon");
   const [dragOver, setDragOver] = useState(false);
-  const [running, setRunning] = useState(false);
+  const [batch, setBatch] = useState([]); // job ids of the upload in progress
   const [summary, setSummary] = useState(null);
+  const { jobs, results } = useUploads();
 
   const filesInputRef = useRef();
   const folderInputRef = useRef();
@@ -51,6 +50,7 @@ export default function BulkUploadAudio({ speakers, position }) {
       type: defaultType,
       duration: null,
       status: "pending", // pending | uploading | done | error
+      jobId: null,
       progress: null,
       error: null,
     }));
@@ -129,56 +129,57 @@ export default function BulkUploadAudio({ speakers, position }) {
       return;
     }
     if (!(await requirePin("uploadAudio"))) return;
+    await Promise.all(toUpload.filter((it) => it.status === "error" && it.jobId).map((it) => cancelUpload(it.jobId)));
 
-    setRunning(true);
     setSummary(null);
 
     // Newest-first lists: the top is the highest number. "Bottom" reserves a
     // block of numbers below the current lowest for this whole batch.
     let nextOrder = position === ADD_TO_BOTTOM ? await getBottomAudioOrder(toUpload.length) : await getNextAudioOrder();
-    let succeeded = 0;
-    let failed = 0;
 
-    for (const item of toUpload) {
-      updateItem(item.id, { status: "uploading", progress: null, error: null });
-
-      try {
-        const audioStorageKey = await uploadPrivateAudio(item.file, (pct) => updateItem(item.id, { progress: pct }));
-
-        // A smaller, speech-optimized copy for AI summaries — same
-        // best-effort approach as the single-file uploader: never lets
-        // a transcode failure fail the actual upload.
-        let transcribeStorageKey = null;
-        try {
-          const transcodeFile = await createTranscriptionCopy(item.file);
-          transcribeStorageKey = await uploadPrivateAudio(transcodeFile, () => {});
-        } catch (transcodeErr) {
-          console.warn(`Couldn't create a transcription-optimized copy for ${item.fileName}`, transcodeErr);
-        }
-
-        await addDoc(collection(db, "audio"), {
-          title: item.title.trim(),
-          speaker: item.speaker,
-          type: item.type,
-          duration: item.duration,
-          audioStorageKey,
-          ...(transcribeStorageKey ? { transcribeStorageKey } : {}),
-          order: nextOrder++,
-          createdAt: serverTimestamp(),
-        });
-
-        updateItem(item.id, { status: "done", progress: 100 });
-        succeeded++;
-      } catch (err) {
-        console.error(`Bulk upload failed for ${item.fileName}:`, err);
-        updateItem(item.id, { status: "error", error: err.message || "Upload failed." });
-        failed++;
-      }
-    }
-
-    setRunning(false);
-    setSummary({ succeeded, failed });
+    // The uploads run one at a time in uploads/uploadManager.js, so they carry
+    // on if you leave this page.
+    const batchId = crypto.randomUUID();
+    const started = new Map(toUpload.map((item) => [item.id, startUpload({
+      file: item.file,
+      position,
+      order: nextOrder++,
+      batchId,
+      data: { title: item.title.trim(), speaker: item.speaker, type: item.type, duration: item.duration },
+    })]));
+    setItems((prev) => prev.map((it) => (started.has(it.id) ? { ...it, jobId: started.get(it.id), status: "uploading", progress: 0, error: null } : it)));
+    setBatch([...started.values()]);
   };
+
+  // While this list is on screen it shows the progress, so the floating box doesn't.
+  const batchKey = batch.join();
+  useEffect(() => {
+    const stop = batch.map((id) => watchJob(id));
+    return () => stop.forEach((fn) => fn());
+  }, [batchKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Each row follows its upload.
+  useEffect(() => {
+    setItems((prev) => prev.map((it) => {
+      if (!it.jobId || it.status === "done") return it;
+      const result = results[it.jobId];
+      if (result === "done") return { ...it, status: "done", progress: 100, error: null };
+      if (result === "cancelled") return { ...it, status: "pending", jobId: null, progress: null, error: null };
+      const job = jobs.find((j) => j.id === it.jobId);
+      if (!job) return it;
+      if (job.phase === "error") return { ...it, status: "error", error: job.error };
+      return { ...it, status: "uploading", progress: job.percent, error: null };
+    }));
+  }, [jobs, results]);
+
+  const running = batch.some((id) => isActive(jobs.find((j) => j.id === id)));
+  useEffect(() => {
+    if (batch.length === 0 || running || !batch.every((id) => results[id])) return;
+    setSummary({
+      succeeded: batch.filter((id) => results[id] === "done").length,
+      failed: batch.filter((id) => results[id] === "error").length,
+    });
+  }, [batchKey, running, results]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pendingCount = items.filter((it) => it.status === "pending" || it.status === "error").length;
   const doneCount = items.filter((it) => it.status === "done").length;
@@ -284,6 +285,9 @@ export default function BulkUploadAudio({ speakers, position }) {
 
                   {item.status !== "uploading" && item.status !== "done" && (
                     <button style={rowRemoveBtn} onClick={() => removeItem(item.id)} title="Remove">✕</button>
+                  )}
+                  {item.status === "uploading" && (
+                    <button style={rowRemoveBtn} onClick={() => { if (window.confirm(`Cancel uploading “${item.title}”?`)) cancelUpload(item.jobId); }} title="Cancel this upload" aria-label={`Cancel uploading ${item.title}`}>✕</button>
                   )}
                 </div>
 
