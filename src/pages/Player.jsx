@@ -16,6 +16,7 @@ import { useSheetClose } from "../components/PlayerSheet";
 
 import back30 from "../assets/Player/back30.png";
 import forward30 from "../assets/Player/forward30.png";
+import { CHURCH_NAME } from "../church";
 
 const SLEEP_PRESETS = [5, 15, 30, 45, 60];
 
@@ -371,7 +372,7 @@ export default function Player() {
         {playbackConfig?.playerStyle !== "minimal" && (
           <div style={playbackConfig?.playerStyle === "compact" ? { ...artworkRing, width: "110px", height: "110px", marginBottom: "16px" } : artworkRing}>
             <div style={playbackConfig?.playerStyle === "compact" ? { ...artworkInner, width: "94px", height: "94px" } : artworkInner}>
-              <img src="/icons/icon-512.png" style={playbackConfig?.playerStyle === "compact" ? { ...artworkImg, width: "64px", height: "64px" } : artworkImg} alt="Palouse Fellowship" />
+              <img src="/icons/icon-512.png" style={playbackConfig?.playerStyle === "compact" ? { ...artworkImg, width: "64px", height: "64px" } : artworkImg} alt={CHURCH_NAME} />
             </div>
           </div>
         )}

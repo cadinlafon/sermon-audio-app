@@ -2,10 +2,22 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "sermon-audio-app",
+      "name": "palouse-fellowship",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "5174", "--strictPort"],
+      "runtimeArgs": ["run", "dev:pf", "--", "--port", "5174", "--strictPort"],
       "port": 5174
+    },
+    {
+      "name": "valley-covenant",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:vc", "--", "--port", "5177", "--strictPort"],
+      "port": 5177
+    },
+    {
+      "name": "valley-covenant-demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["CHURCH=vc", "npx", "vite", "--config", "vite.demo.config.js", "--port", "5178", "--strictPort"],
+      "port": 5178
     }
   ]
 }

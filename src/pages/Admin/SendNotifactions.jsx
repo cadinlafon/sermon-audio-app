@@ -3,6 +3,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { auth, db, functions } from "../../firebase";
 import { useModulePermissions } from "../../hooks/usePermissions";
+import { CHURCH_ID } from "../../church";
 
 const pushTypes = [
   { value: "general", label: "General Push" },
@@ -203,7 +204,8 @@ export default function SendNotifactions() {
         "sendPushNotification"
       );
 
-      await sendPushNotification(notification);
+      // app tells the shared Cloud Function which church's database to use.
+      await sendPushNotification({ ...notification, app: CHURCH_ID });
 
       setHistory((current) => [
         {

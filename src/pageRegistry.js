@@ -1,3 +1,4 @@
+import { CHURCH_NAME, FEATURES } from "./church";
 ////////////////////////////////////////////////////////////////
 // PAGE REGISTRY
 //
@@ -30,6 +31,9 @@ export const PAGE_REGISTRY = [
     defaultName: "Doctrine",
     defaultIcon: "📖",
     defaultDescription: "Weekly memorization, recordings, and doctrine campaign info.",
+    // Per church: Valley Covenant starts with Doctrine off until an admin
+    // turns it on in Admin → Doctrine.
+    defaultEnabled: FEATURES.doctrineEnabledByDefault,
     navSlot: "primary",
     defaultOrder: 1,
   },
@@ -56,7 +60,7 @@ export const PAGE_REGISTRY = [
     route: "/about",
     defaultName: "About",
     defaultIcon: "ℹ️",
-    defaultDescription: "About the app and Palouse Fellowship.",
+    defaultDescription: `About the app and ${CHURCH_NAME}.`,
     navSlot: "more",
     defaultOrder: 0,
   },

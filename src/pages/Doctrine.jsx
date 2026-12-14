@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { db } from "../firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
-import { DOCTRINE_SCHEDULE } from "../data/doctrineSchedule";
+import { DOCTRINE_SCHEDULE } from "@church/data/doctrineSchedule.js";
 import RichText from "../components/RichText";
 import ActionButtons from "../components/ActionButtons";
 import { buttonsOf } from "../lib/actionButtons";

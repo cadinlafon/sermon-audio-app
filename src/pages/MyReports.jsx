@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { auth } from "../firebase";
 import { useMyReports, markRepliesRead, toMillis } from "../utils/problemReports";
 import { useAuth } from "../context/AuthContext";
+import { CHURCH_NAME } from "../church";
 
 // The problems this person has reported and the replies from the team.
 // Opening the page marks every reply as read (the red dot disappears).
@@ -57,7 +58,7 @@ export default function MyReports() {
               <div style={thread}>
                 {replies.map((rep, i) => (
                   <div key={i} style={reply}>
-                    <div style={replyMeta}>{rep.by || "Palouse Fellowship"} · {fmt(rep.at)}</div>
+                    <div style={replyMeta}>{rep.by || CHURCH_NAME} · {fmt(rep.at)}</div>
                     <div style={replyBody}>{rep.body}</div>
                   </div>
                 ))}

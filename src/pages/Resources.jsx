@@ -6,6 +6,7 @@ import ResourceCard from "../components/ResourceCard";
 import ResourceSearch from "../components/ResourceSearch";
 import ResourceFilters from "../components/ResourceFilters";
 import { sortResources } from "../lib/resourceTypes";
+import { CHURCH_NAME } from "../church";
 
 export default function Resources() {
   const { isAdmin } = useAuth();
@@ -121,7 +122,7 @@ export default function Resources() {
   return (
     <div style={page}>
       <h1 style={pageTitle}>Resources</h1>
-      <p style={pageSubtitle}>Sermons, studies, and helpful content from Palouse Fellowship.</p>
+      <p style={pageSubtitle}>Sermons, studies, and helpful content from {CHURCH_NAME}.</p>
 
       {resources.length === 0 ? (
         <p style={stateText}>No resources have been added yet. Check back soon.</p>

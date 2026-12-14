@@ -6,6 +6,7 @@ import { uploadPrivateAudio, deletePrivateAudio } from "../../utils/privateAudio
 import { uploadPublicImage, deletePublicImage } from "../../utils/imageUpload";
 import { useModulePermissions } from "../../hooks/usePermissions";
 import WeeklyTopicsAdmin from "./WeeklyTopicsAdmin";
+import DoctrinePageSwitch from "../../components/Admin/DoctrinePageSwitch";
 import RichTextField from "../../components/Admin/RichTextField";
 import ButtonsEditor from "../../components/Admin/ButtonsEditor";
 import { buttonsForForm, sanitizeButtons, validateButtons } from "../../lib/actionButtons";
@@ -258,6 +259,8 @@ export default function DoctrineAdmin() {
           Manage the single Doctrine Campaign page — title, recording, and info shown to visitors.
         </p>
       </div>
+
+      <DoctrinePageSwitch canEdit={perms.canEdit} />
 
       <div style={card}>
         <Field label="Speaker">

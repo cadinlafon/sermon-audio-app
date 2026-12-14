@@ -3,6 +3,7 @@ import { Link, Outlet } from "react-router-dom";
 import AdminSidebarNav from "./AdminSidebarNav";
 import { AdminPinProvider, useAdminPin } from "../../context/AdminPinContext";
 import useAdminIdleTimeout from "../../hooks/useAdminIdleTimeout";
+import { CHURCH_NAME, CHURCH_INITIALS } from "../../church";
 
 export default function AdminLayout() {
   useAdminIdleTimeout();
@@ -40,11 +41,11 @@ function AdminShell() {
       {/* SIDEBAR */}
       <aside style={compact ? { ...sidebar, ...sidebarCompact } : sidebar}>
         <div style={compact ? { ...sidebarTop, ...sidebarTopCompact } : sidebarTop}>
-          <div style={brandMark}>PF</div>
+          <div style={brandMark}>{CHURCH_INITIALS}</div>
 
           {!compact && (
             <div style={{ minWidth: 0 }}>
-              <div style={brandName}>Palouse Fellowship</div>
+              <div style={brandName}>{CHURCH_NAME}</div>
               <div style={brandSub}>Admin Panel</div>
             </div>
           )}

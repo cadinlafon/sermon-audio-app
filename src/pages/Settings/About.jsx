@@ -1,3 +1,5 @@
+import { CHURCH_NAME } from "../../church";
+
 export default function About() {
 
 return (
@@ -7,7 +9,7 @@ return (
 <h2>About</h2>
 
 <p>
-Palouse Fellowship App
+{CHURCH_NAME} App
 </p>
 
 <p>

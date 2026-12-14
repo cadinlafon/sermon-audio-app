@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import useGoalData from "../hooks/useGoalData";
 import { fmtMinutes } from "../utils/goals";
 import { useToast } from "../context/ToastContext";
+import { CHURCH_INITIALS } from "../church";
 
-const APP_LABEL = "PF Audio";
+const APP_LABEL = `${CHURCH_INITIALS} Audio`;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const TYPE_NAME = { sermon: "Sermons", homily: "Homilies", sundayschool: "Sunday School" };
 

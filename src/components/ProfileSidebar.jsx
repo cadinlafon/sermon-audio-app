@@ -5,6 +5,7 @@ import { getDisplayName, BADGE_COLORS } from "../lib/pageManager";
 import { logEvent } from "../utils/logEvent";
 import { useToast } from "../context/ToastContext";
 import { createReport, MAX_TITLE, MAX_DETAILS } from "../utils/problemReports";
+import { CHURCH_NAME } from "../church";
 
 ////////////////////////////////////////////////////////////////
 // PROFILE SIDEBAR
@@ -62,7 +63,7 @@ export default function ProfileSidebar({ user, isAdmin, pages, unreadReplies = 0
 
   const shareApp = async () => {
     const url = window.location.origin;
-    const data = { title: "Palouse Fellowship Sermon App", text: "Listen to sermons from Palouse Fellowship.", url };
+    const data = { title: `${CHURCH_NAME} Sermon App`, text: `Listen to sermons from ${CHURCH_NAME}.`, url };
     onClose();
     try {
       if (navigator.share) {

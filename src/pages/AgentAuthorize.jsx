@@ -6,8 +6,9 @@ import { useAdminPin, AdminPinProvider } from "../context/AdminPinContext";
 import { logAdminAction } from "../utils/adminAudit";
 import { agentApiUrl, listAgentKeys } from "../utils/agentKeys";
 import { SCOPE_LABELS, RISKY_SCOPES } from "../config/agentScopes";
+import { CHURCH_NAME } from "../church";
 
-const APP_LABEL = "Palouse Fellowship App";
+const APP_LABEL = `${CHURCH_NAME} App`;
 
 // Consent screen for OAuth connectors (ChatGPT etc.). The agent-api edge
 // function sends the browser here (Supabase can't serve HTML itself). A FULL

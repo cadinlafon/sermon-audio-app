@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
 import { scrollPageTo } from "../lib/viewport";
+import { CHURCH_NAME, FEATURES } from "../church";
+
+// Per church (church.config.js → features.feedbackFormUrl).
+const FEEDBACK_FORM_URL = FEATURES.feedbackFormUrl;
 
 export default function Feedback() {
   const [activeTab, setActiveTab] = useState("review");
@@ -40,12 +44,12 @@ export default function Feedback() {
       </p>
 
       <div style={card}>
-        {activeTab === "review" && (
+        {activeTab === "review" && FEEDBACK_FORM_URL && (
           <iframe
             id="LovableIFrame-feedback"
-            title="Palouse Fellowship Audio App - Review"
+            title={`${CHURCH_NAME} Audio App - Review`}
             allow="geolocation; microphone; camera; fullscreen; payment"
-            src="https://pf-feedback.lovable.app"
+            src={FEEDBACK_FORM_URL}
             style={{
               width: "100%",
               height: "750px",
@@ -55,7 +59,7 @@ export default function Feedback() {
           />
         )}
 
-        {(activeTab === "feedback" || activeTab === "suggest") && (
+        {(activeTab === "feedback" || activeTab === "suggest" || (activeTab === "review" && !FEEDBACK_FORM_URL)) && (
           <div style={notInstalledBox}>
             <div style={notInstalledIcon}>🛠</div>
             <p style={notInstalledTitle}>Form Not Installed Yet</p>

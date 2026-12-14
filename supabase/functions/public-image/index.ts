@@ -11,8 +11,10 @@ const bucketName = Deno.env.get("PF_BACKBLAZE_BUCKET_NAME");
 const keyId = Deno.env.get("PF_BACKBLAZE_KEY_ID");
 const applicationKey = Deno.env.get("PF_BACKBLAZE_APPLICATION_KEY");
 
+// Any church's image: PF "images/…" or VC "vc/images/…" (the key itself
+// says whose it is — these URLs sit in <img> tags, so there's no header).
 const validKey = (key: unknown) =>
-  typeof key === "string" && /^images\/[A-Za-z0-9._/-]{1,500}$/.test(key) && !key.includes("..");
+  typeof key === "string" && /^(?:vc\/)?images\/[A-Za-z0-9._/-]{1,500}$/.test(key) && !key.includes("..");
 
 async function authorize() {
   if (!keyId || !applicationKey || !bucketId || !bucketName) throw new Error("unconfigured");

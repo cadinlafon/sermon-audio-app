@@ -1,3 +1,4 @@
+import { CHURCH_NAME, APP_URL } from "../church";
 ////////////////////////////////////////////////////////////////
 // DEV INFO — default content
 //
@@ -8,10 +9,10 @@
 ////////////////////////////////////////////////////////////////
 
 export const DEV_INFO_DEFAULTS = {
-  appName: "Sermon Audio App (Palouse Fellowship)",
+  appName: `Sermon Audio App (${CHURCH_NAME})`,
   license: "Open source",
   githubUrl: "https://github.com/cadinlafon/sermon-audio-app",
-  liveUrl: "https://app.palousefellowship.com",
+  liveUrl: APP_URL,
 
   techStack: [
     { group: "Frontend", items: ["React 19", "Vite", "React Router v7", "Progressive Web App (vite-plugin-pwa)"] },

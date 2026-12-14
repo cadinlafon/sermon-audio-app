@@ -11,6 +11,7 @@ import { resolveAudioConfig } from "../data/audioPageDefaults";
 import { supabase } from "../supabase";
 import useCastSync from "../hooks/useCastSync";
 import { setAppBusy } from "../utils/appUpdate";
+import { CHURCH_NAME } from "../church";
 
 const AudioPlayerContext = createContext();
 
@@ -896,7 +897,7 @@ export function AudioPlayerProvider({ children }) {
   // What the player shows: while the outro plays, a "thank you" track instead of
   // the recording. (Everything internal keeps using the real `current`.)
   const shownCurrent = useMemo(
-    () => (current && outroPhase === "playing" ? { ...current, title: adminPlayback.outroTitle, speaker: "Palouse Fellowship", isOutro: true } : current),
+    () => (current && outroPhase === "playing" ? { ...current, title: adminPlayback.outroTitle, speaker: CHURCH_NAME, isOutro: true } : current),
     [current, outroPhase, adminPlayback.outroTitle]
   );
 
@@ -905,10 +906,10 @@ export function AudioPlayerProvider({ children }) {
     navigator.mediaSession.metadata = shownCurrent
       ? new MediaMetadata({
           title: shownCurrent.title || "Sermon",
-          artist: shownCurrent.speaker || "Palouse Fellowship",
+          artist: shownCurrent.speaker || CHURCH_NAME,
           // Car displays show the album line under the artist — use the
           // category and date so it's useful at a glance.
-          album: shownCurrent.isOutro ? "Palouse Fellowship" : [TYPE_LABELS[shownCurrent.type] || "Palouse Fellowship", shownCurrent.date].filter(Boolean).join(" · "),
+          album: shownCurrent.isOutro ? CHURCH_NAME : [TYPE_LABELS[shownCurrent.type] || CHURCH_NAME, shownCurrent.date].filter(Boolean).join(" · "),
           artwork: [
             { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
             { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

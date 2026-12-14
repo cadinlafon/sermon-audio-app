@@ -1,3 +1,4 @@
+import { CHURCH_NAME, APP_NAME } from "../church";
 ////////////////////////////////////////////////////////////////
 // AUDIO PAGE SETTINGS — defaults + sanitizing
 //
@@ -149,13 +150,13 @@ export const DEFAULT_PLAYBACK = {
   showProgress: true, backgroundPlayback: true, playerStyle: "standard", skipBack: 30, skipForward: 30,
   // Automatic Audio Outro: a separate recording (stored once in B2, never
   // appended to the originals) that plays after each recording finishes.
-  outroEnabled: false, outroAudioUrl: "", outroStorageKey: "", outroFileName: "", outroTitle: "Thank You – PF Audio App",
+  outroEnabled: false, outroAudioUrl: "", outroStorageKey: "", outroFileName: "", outroTitle: `Thank You – ${APP_NAME}`,
 };
 
 export const DEFAULT_ADVANCED = {
   downloads: { enabled: true, roles: { user: true, admin: true } },
   quality: "high",
-  sharing: { enabled: true, text: "Listen to “{title}” by {speaker} — Palouse Fellowship" },
+  sharing: { enabled: true, text: `Listen to “{title}” by {speaker} — ${CHURCH_NAME}` },
   favorites: true,
   animations: "subtle",
 };
@@ -335,7 +336,7 @@ export function sanitizePlayback(stored) {
     skipForward: SKIP_CHOICES.includes(Number(s.skipForward)) ? Number(s.skipForward) : d.skipForward,
     outroEnabled: bool(s.outroEnabled, d.outroEnabled),
     outroAudioUrl: typeof s.outroAudioUrl === "string" && /^(https?:\/\/|\/)/.test(s.outroAudioUrl) ? s.outroAudioUrl.slice(0, 600) : "",
-    outroStorageKey: typeof s.outroStorageKey === "string" && /^images\/[A-Za-z0-9._/-]{1,500}$/.test(s.outroStorageKey) && !s.outroStorageKey.includes("..") ? s.outroStorageKey : "",
+    outroStorageKey: typeof s.outroStorageKey === "string" && /^(?:vc\/)?images\/[A-Za-z0-9._/-]{1,500}$/.test(s.outroStorageKey) && !s.outroStorageKey.includes("..") ? s.outroStorageKey : "",
     outroFileName: str(s.outroFileName, "", 160),
     outroTitle: str(s.outroTitle, d.outroTitle, 80) || d.outroTitle,
   };

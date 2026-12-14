@@ -14,6 +14,7 @@ import { checkRegistrationAllowed, recordRegistration } from "../utils/registrat
 import googleLogo from "../assets/auth/google-logo.png";
 import LoginExtras from "../components/LoginExtras";
 import { setStaySignedIn } from "../utils/staySignedIn";
+import { CHURCH_NAME } from "../church";
 
 // After signing in, return to the connector-authorization screen if that's
 // where the visit started (only that one internal path is allowed).
@@ -160,7 +161,7 @@ export default function Login() {
     <div style={page}>
       {/* HEADER */}
       <div style={heroBand}>
-        <p style={eyebrow}>Palouse Fellowship</p>
+        <p style={eyebrow}>{CHURCH_NAME}</p>
 
         <h1 style={heroTitle}>Welcome Back</h1>
 

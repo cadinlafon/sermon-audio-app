@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useShutdown } from "../context/ShutdownContext";
 import { logEvent } from "../utils/logEvent";
+import { CHURCH_INITIALS } from "../church";
 
 ////////////////////////////////////////////////////////////////
 // CREATE ACCOUNT POPUP
@@ -216,7 +217,7 @@ export default function CreateAccountPopup() {
 
         <div id="create-account-popup-body">
           <p style={bodyLead}>
-            Create an Account for the Pf Sermon App to unlock new features:
+            Create an Account for the {CHURCH_INITIALS} Sermon App to unlock new features:
           </p>
           <p style={bodyList}>
             View your listening stats, Save sermons, Suggest or vote on new features, View your past listens,

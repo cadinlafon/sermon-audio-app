@@ -6,6 +6,7 @@ import { AGENT_PRESETS, AGENT_PROVIDERS, AGENT_SCOPE_GROUPS, RISKY_SCOPES, SCOPE
 import {
   agentApiUrl, createAgentKey, deleteAgentKey, listAgentKeys, rotateAgentKey, setAgentRevoked, updateAgentScopes,
 } from "../../utils/agentKeys";
+import { CHURCH_ID } from "../../church";
 
 const EXPIRY_OPTIONS = [
   { value: 0, label: "Never expires" },
@@ -200,7 +201,7 @@ export default function Agents() {
               <button style={smallBtn} onClick={() => copy(`${apiUrl}/mcp`, "mcp")}>{copied === "mcp" ? "✓ Copied" : "Copy"}</button>
             </div>
             <p style={helpP}><strong>Codex:</strong> store the agent key in an environment variable and reference it in <code style={codeInline}>~/.codex/config.toml</code>:</p>
-            <pre style={pre}>{`[mcp_servers.palouse]\nurl = "${apiUrl}/mcp"\nbearer_token_env_var = "PALOUSE_AGENT_KEY"`}</pre>
+            <pre style={pre}>{`[mcp_servers.${CHURCH_ID}_sermons]\nurl = "${apiUrl}/mcp"\nbearer_token_env_var = "${CHURCH_ID.toUpperCase()}_AGENT_KEY"`}</pre>
             <p style={helpP}><strong>Claude Code / other MCP clients (static key):</strong></p>
             <pre style={pre}>{`claude mcp add --transport http church-app ${apiUrl}/mcp \\\n  --header "Authorization: Bearer YOUR_AGENT_KEY"`}</pre>
             <p style={helpP}><strong>ChatGPT Custom GPT → Actions:</strong> use Import from URL with <code style={codeInline}>{apiUrl}/openapi.json</code> (no key in the URL), then Authentication → API Key → Auth Type: Bearer and paste the key. The schema lists every tool; ones your key lacks permission for are refused.</p>

@@ -16,6 +16,7 @@ import { logEvent } from "../utils/logEvent";
 import { getTrafficData } from "../utils/trafficSource";
 import { checkRegistrationAllowed, recordRegistration } from "../utils/registrationGate";
 import HumanCheck from "../components/HumanCheck";
+import { CHURCH_NAME } from "../church";
 
 const REFERRAL_OPTIONS = [
   "Church Email",
@@ -205,7 +206,7 @@ export default function SignUp() {
     <div style={page}>
       {/* HEADER BAND */}
       <div style={heroBand}>
-        <p style={eyebrow}>Palouse Fellowship</p>
+        <p style={eyebrow}>{CHURCH_NAME}</p>
         <h1 style={heroTitle}>Create Account</h1>
         <p style={heroSub}>
           Save sermons, track your listens, and more.

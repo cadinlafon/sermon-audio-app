@@ -244,3 +244,36 @@ Current version: 1.0.0
 
 **Live at**: https://sermon-audio-app.vercel.app
 **Last Updated**: June 2026
+
+## ⛪ Two churches, one codebase
+
+This repo builds two apps: **Palouse Fellowship (PF)** and **Valley Covenant (VC)**.
+
+```
+Palouse Fellowship/   PF only: church.config.js, data/, public/ (banner, icons, manifest, sitemap), android-native/
+Valley Covenant/      VC only: church.config.js, data/, public/
+src/                  shared app code (reads the church through src/church.js → "@church" alias)
+public/               shared static files (nav icons, OneSignal worker); the church's public/ wins on a clash
+functions/            shared Firebase Cloud Functions (push takes { app: "pf" | "vc" })
+supabase/functions/   shared edge functions; _shared/church.ts picks the church from the X-App-Id header
+firestore.rules       deployed to both Firestore databases
+```
+
+| | Palouse Fellowship | Valley Covenant |
+|---|---|---|
+| Run / build | `npm run dev:pf` / `build:pf` | `npm run dev:vc` / `build:vc` |
+| Firestore database | `(default)` | `valley-covenant` |
+| Backblaze keys | `audio/…`, `images/…` | `vc/audio/…`, `vc/images/…` |
+| Hosting target | `pf` → dist/pf | `vc` → dist/vc |
+
+**Shared:** Firebase Auth accounts, What's New (`src/data/whatsNew.js`), all code and backends.
+**Separate:** everything in Firestore (users/roles, sermons, Sunday School, doctrine, notices, stats…).
+Doctrine starts **off** for VC; turn it on in Admin → Doctrine once it's set up.
+
+### One-time setup for VC
+1. Firebase console → Firestore → create database **`valley-covenant`** (same region as `(default)`), then `firebase deploy --only firestore:rules`.
+2. Hosting site `vc-audio-app` already exists — just `npm run deploy:vc`.
+3. Firebase Auth → Authorized domains: add `vc-audio-app.web.app`. Add it to the Cloudflare Turnstile site too.
+4. Redeploy the edge functions (`supabase functions deploy …`) and Cloud Functions so they understand `X-App-Id` / `app`.
+5. Sign up in the VC app, then set your `users/{uid}.role` to `"admin"` in the **valley-covenant** database.
+6. Create Firestore composite indexes in the `valley-covenant` database (copy the ones `(default)` has; the console links them from errors).

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { logEvent } from "../utils/logEvent";
 import { useShutdown } from "../context/ShutdownContext";
-import UptodownBadge from "./UptodownBadge";
+import UptodownBadge, { UPTODOWN_URL } from "./UptodownBadge";
+import { CHURCH_INITIALS } from "../church";
 
 ////////////////////////////////////////////////////////////////
 // INSTALL APP POPUP
@@ -92,7 +93,8 @@ export default function IosInstallPopup() {
     // Someone opening an admin invitation came for that — don't cover it.
     if (window.location.pathname.startsWith("/admin-invite")) return;
 
-    const found = isIos && isSafari ? "iphone" : isAndroid ? "android" : null;
+    // No Android app for this church (church.config.js) → no Android prompt.
+    const found = isIos && isSafari ? "iphone" : isAndroid && UPTODOWN_URL ? "android" : null;
     if (!found) return;
     setDevice(found);
     logEvent("ios_install_popup_shown", { device: found });
@@ -180,8 +182,8 @@ export default function IosInstallPopup() {
             <h2 id="install-popup-title" style={title}>Install the App</h2>
             <p style={bodyLead}>
               {iphone
-                ? "Add the PF Sermon App to your Home Screen for faster access and a real app experience."
-                : "Get the PF Sermon App on your Android phone for faster access and a real app experience."}
+                ? `Add the ${CHURCH_INITIALS} Sermon App to your Home Screen for faster access and a real app experience.`
+                : `Get the ${CHURCH_INITIALS} Sermon App on your Android phone for faster access and a real app experience.`}
             </p>
             <p style={bodyList}>It opens full screen, launches from your Home Screen, and keeps your place, just like any other app.</p>
 
@@ -244,20 +246,22 @@ export default function IosInstallPopup() {
                   })}
                 </ol>
 
-                <div style={divider} role="separator">
-                  <span style={dividerLine} />
-                  <span style={dividerText}>Using an Android?</span>
-                  <span style={dividerLine} />
-                </div>
+                {UPTODOWN_URL && (
+                  <div style={divider} role="separator">
+                    <span style={dividerLine} />
+                    <span style={dividerText}>Using an Android?</span>
+                    <span style={dividerLine} />
+                  </div>
+                )}
               </>
             )}
 
-            <div style={androidBox}>
+            {UPTODOWN_URL && <div style={androidBox}>
               <p style={androidText}>
                 {iphone ? "Download the real Android app, free on Uptodown." : "Download the real Android app, free on Uptodown, and install it like any other app."}
               </p>
               <UptodownBadge onClick={androidClicked} linkRef={iphone ? undefined : primaryRef} />
-            </div>
+            </div>}
 
             <div style={{ ...actions, marginTop: "20px" }}>
               <div style={column}>

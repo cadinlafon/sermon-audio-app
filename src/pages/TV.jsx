@@ -4,6 +4,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { useAudioPlayer } from "../context/AudioPlayerContext";
 import { formatTime } from "../utils/notes";
+import { CHURCH_NAME } from "../church";
 
 // Big-screen player: huge type, high contrast, and every control is a focus
 // target so a TV remote's D-pad + OK works. Space/Enter play-pause, arrows seek.
@@ -58,7 +59,7 @@ export default function TV() {
     <div style={page}>
       <style>{`.pf-tv button:focus-visible { outline: 6px solid var(--color-fde8b8) !important; outline-offset: 6px; transform: scale(1.06); }`}</style>
       <div className="pf-tv" style={inner}>
-        <div style={brand}>Palouse Fellowship</div>
+        <div style={brand}>{CHURCH_NAME}</div>
         {!current ? (
           <div style={idle}>
             <div style={{ fontSize: "96px" }}>📺</div>

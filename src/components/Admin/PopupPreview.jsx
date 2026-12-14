@@ -2,6 +2,7 @@ import { useState } from "react";
 import PreviewFrame from "./PreviewFrame";
 import PopupView from "../PopupView";
 import { sanitizePopup } from "../../lib/popups";
+import { CHURCH_NAME } from "../../church";
 
 // The popup being edited, drawn over a pretend app screen. Nothing sends or
 // navigates. "Replay" runs the entrance animation again.
@@ -28,7 +29,7 @@ export default function PopupPreview({ popup }) {
       }
     >
       <div style={fake} aria-hidden="true">
-        <div style={fakeBar}><span style={{ fontFamily: "'Georgia', serif", fontSize: "13px" }}>Palouse Fellowship</span></div>
+        <div style={fakeBar}><span style={{ fontFamily: "'Georgia', serif", fontSize: "13px" }}>{CHURCH_NAME}</span></div>
         <div style={{ ...fakeLine, width: "70%" }} />
         <div style={{ ...fakeLine, width: "92%" }} />
         <div style={{ ...fakeLine, width: "55%" }} />

@@ -1,3 +1,4 @@
+import { CORS_ALLOW_HEADERS, serveForChurch } from "../_shared/church.ts";
 // Checks a Cloudflare Turnstile token (the "are you a person?" widget) and
 // answers { success: true } if it's genuine. Used by pages that gate on the
 // same check as the Contact page — Dev Info and Sign Up. (The Contact page
@@ -9,7 +10,7 @@ const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/sit
 function corsHeaders(request: Request) {
   return {
     "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
@@ -22,7 +23,7 @@ function json(request: Request, body: Record<string, unknown>, status = 200) {
   });
 }
 
-Deno.serve(async (request) => {
+serveForChurch(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request) });
   if (request.method !== "POST") return json(request, { error: "Method not allowed" }, 405);
   if (!TURNSTILE_SECRET) return json(request, { error: "The security check isn't configured yet." }, 500);

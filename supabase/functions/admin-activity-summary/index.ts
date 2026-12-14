@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
+import { CORS_ALLOW_HEADERS, firestoreDb, serveForChurch } from "../_shared/church.ts";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1";
 const MAX_DIGEST_CHARS = 30_000;
@@ -15,7 +16,7 @@ const firebaseJwks = createRemoteJWKSet(
 function corsHeaders(request: Request) {
   return {
     "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
@@ -73,7 +74,7 @@ async function requireAdmin(request: Request) {
   }
 
   const response = await fetchWithRetry(
-    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/users/${uid}`,
+    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/users/${uid}`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   const record = response.ok ? await response.json() : null;
@@ -141,7 +142,7 @@ async function askGroq(periodLabel: string, digest: unknown) {
   return text;
 }
 
-Deno.serve(async (request) => {
+serveForChurch(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request) });
   if (request.method !== "POST") return json(request, { error: "Method not allowed" }, 405);
   if (!groqApiKey) return json(request, { error: "This feature is not configured yet.", code: "missing_groq_key" }, 500);

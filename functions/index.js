@@ -7,6 +7,15 @@ const { HttpsError, onCall, onRequest } = require("firebase-functions/v2/https")
 
 initializeApp();
 
+// Both church apps share this Firebase project. Each has its own Firestore
+// database: Palouse Fellowship = "(default)", Valley Covenant = "valley-covenant".
+const CHURCH_DATABASES = { pf: "(default)", vc: "valley-covenant" };
+function churchDb(app) {
+  const id = CHURCH_DATABASES[app || "pf"];
+  if (!id) throw new HttpsError("invalid-argument", "Unknown app");
+  return id === "(default)" ? getFirestore() : getFirestore(id);
+}
+
 const GITHUB_WEBHOOK_SECRET = defineSecret("GITHUB_WEBHOOK_SECRET");
 const EXPECTED_GITHUB_REPOSITORY = "cadinlafon/sermon-audio-app";
 
@@ -136,7 +145,9 @@ exports.sendPushNotification = onCall(async (request) => {
     throw new HttpsError("unauthenticated", "Not logged in");
   }
 
-  const db = getFirestore();
+  // Admin role is checked in the calling church's own database, so a PF
+  // admin isn't automatically a VC admin (and vice versa).
+  const db = churchDb(request.data?.app);
   const userDoc = await db.collection("users").doc(request.auth.uid).get();
 
   if (!userDoc.exists || userDoc.data().role !== "admin") {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadCastSdk, guessContentType } from "../utils/cast";
+import { CHURCH_NAME } from "../church";
 
 // Chromecast sender. Design: the local <audio> element stays the source of
 // truth for every control, timer, and stat in the app; while casting it keeps
@@ -43,7 +44,7 @@ export default function useCastSync({ audioRef, current, audioUrl, getRemoteUrl 
     const meta = new chrome.cast.media.MusicTrackMediaMetadata();
     meta.title = sermon.title || "Recording";
     meta.artist = sermon.speaker || "";
-    meta.albumName = "Palouse Fellowship";
+    meta.albumName = CHURCH_NAME;
     meta.images = [new chrome.cast.Image(`${window.location.origin}/icons/icon-512.png`)];
     info.metadata = meta;
     const req = new chrome.cast.media.LoadRequest(info);

@@ -1,15 +1,16 @@
 import { useEffect } from "react";
 import UptodownBadge from "../components/UptodownBadge";
+import { CHURCH_NAME, CHURCH_FULL_NAME } from "../church";
 
 export default function AudioAppLanding() {
   useEffect(() => {
-    document.title = "Palouse Fellowship Audio App | Sermons, Homilies & Teachings";
+    document.title = `${CHURCH_NAME} Audio App | Sermons, Homilies & Teachings`;
 
     const meta = document.querySelector("meta[name='description']");
     if (meta) {
       meta.setAttribute(
         "content",
-        "Listen to Palouse Fellowship sermons, homilies, and Sunday School teachings anytime. The official Palouse Fellowship audio app."
+        `Listen to ${CHURCH_NAME} sermons, homilies, and Sunday School teachings anytime. The official ${CHURCH_NAME} audio app.`
       );
     }
   }, []);
@@ -19,7 +20,7 @@ export default function AudioAppLanding() {
 
       {/* HERO BAND */}
       <div style={heroBand}>
-        <p style={heroEyebrow}>Palouse Fellowship</p>
+        <p style={heroEyebrow}>{CHURCH_NAME}</p>
         <h1 style={heroTitle}>Audio App</h1>
         <p style={heroSub}>
           Sermons, homilies, and Sunday School teachings — anytime, anywhere.
@@ -62,7 +63,7 @@ export default function AudioAppLanding() {
 
         <div style={closingCard}>
           <p style={closingText}>
-            Palouse Fellowship Church is committed to faithful Bible teaching
+            {CHURCH_FULL_NAME} is committed to faithful Bible teaching
             and helping people grow in their walk with God.
           </p>
           <a href="/" style={closingButton}>Start Listening →</a>

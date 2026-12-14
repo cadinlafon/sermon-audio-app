@@ -1,6 +1,7 @@
 import { useState } from "react";
 import RichText from "../components/RichText";
 import { useNavigate } from "react-router-dom";
+import { CHURCH_NAME } from "../church";
 
 function ShutdownPage({ message, returnDate }) {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ function ShutdownPage({ message, returnDate }) {
       {/* LOGO */}
       <img
         src="/icons/icon-192.png"
-        alt="Palouse Fellowship"
+        alt={CHURCH_NAME}
         onClick={handleLogoClick}
         style={logo}
       />

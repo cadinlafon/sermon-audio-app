@@ -10,6 +10,7 @@ import { setStaySignedIn } from "../utils/staySignedIn";
 import { logEvent } from "../utils/logEvent";
 import { logAdminAction } from "../utils/adminAudit";
 import googleLogo from "../assets/auth/google-logo.png";
+import { CHURCH_NAME, APP_NAME } from "../church";
 
 ////////////////////////////////////////////////////////////////
 // ACCEPT AN ADMIN INVITATION  (/admin-invite?token=…)
@@ -142,15 +143,15 @@ export default function AdminInvite() {
   } else if (!mode) {
     body = (
       <>
-        <p style={question}>Already have an account with PF Audio App?</p>
+        <p style={question}>Already have an account with {APP_NAME}?</p>
         <button type="button" style={primary} onClick={() => setMode("signin")}>Yes, sign me in</button>
-        <button type="button" style={secondary} onClick={() => setMode("create")}>Create a PF Audio App account</button>
+        <button type="button" style={secondary} onClick={() => setMode("create")}>Create a {APP_NAME} account</button>
       </>
     );
   } else {
     body = (
       <form onSubmit={submit} style={form}>
-        <p style={question}>{mode === "create" ? "Create your PF Audio App account" : "Sign in to PF Audio App"}</p>
+        <p style={question}>{mode === "create" ? `Create your ${APP_NAME} account` : `Sign in to ${APP_NAME}`}</p>
         <button type="button" style={googleBtn} onClick={google} disabled={busy}>
           <img src={googleLogo} alt="" style={{ width: "18px" }} /> Continue with Google
         </button>
@@ -175,9 +176,9 @@ export default function AdminInvite() {
   return (
     <div style={page}>
       <div style={hero}>
-        <p style={eyebrow}>Palouse Fellowship</p>
+        <p style={eyebrow}>{CHURCH_NAME}</p>
         <h1 style={heroTitle}>Admin Invitation</h1>
-        {usable && <p style={heroSub}>{invite.invitedByName} invited you to help run the PF Audio App.</p>}
+        {usable && <p style={heroSub}>{invite.invitedByName} invited you to help run the {APP_NAME}.</p>}
       </div>
       <div style={content}>
         <div style={card}>{body}</div>

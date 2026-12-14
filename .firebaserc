@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "palousefellowshipsermonapp"
+  },
+  "targets": {
+    "palousefellowshipsermonapp": {
+      "hosting": {
+        "pf": [
+          "palousefellowshipsermonapp"
+        ],
+        "vc": [
+          "vc-audio-app"
+        ]
+      }
+    }
   }
 }

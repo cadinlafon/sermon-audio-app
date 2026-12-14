@@ -1,3 +1,4 @@
+import { CHURCH_NAME } from "../church";
 // ────────────────────────────────────────────────────────────────
 // Admin PIN + Passkey security config.
 //
@@ -116,7 +117,7 @@ export async function createPasskey(label) {
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge,
-      rp: { name: "Palouse Fellowship Admin" },
+      rp: { name: `${CHURCH_NAME} Admin` },
       user: { id: userId, name: label || "Admin", displayName: label || "Admin" },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },

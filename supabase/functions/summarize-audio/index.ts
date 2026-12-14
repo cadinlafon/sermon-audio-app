@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
+import { CORS_ALLOW_HEADERS, firestoreDb, serveForChurch } from "../_shared/church.ts";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1";
 const MAX_TRANSCRIPT_CHARS = 110_000;
@@ -29,7 +30,7 @@ const firebaseJwks = createRemoteJWKSet(
 function corsHeaders(request: Request) {
   return {
     "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
@@ -92,7 +93,7 @@ async function fetchWithRetry(url: string | URL, init?: RequestInit, attempts = 
 }
 
 async function saveFirestoreSummary(firebaseToken: string, audioId: string, summary: string) {
-  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/audio/${audioId}`);
+  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/audio/${audioId}`);
   url.searchParams.set("updateMask.fieldPaths", "aiSummary");
   url.searchParams.append("updateMask.fieldPaths", "aiSummaryPending");
   let response: Response;
@@ -125,7 +126,7 @@ const PENDING_LOCK_MS = 10 * 60 * 1000;
 // Deliberately not batched with any other lookup (see the audioId
 // comment below) — this one earns its own request.
 async function readFirestoreSummaryState(firebaseToken: string, audioId: string) {
-  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/audio/${audioId}`);
+  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/audio/${audioId}`);
   url.searchParams.set("mask.fieldPaths", "aiSummary");
   url.searchParams.append("mask.fieldPaths", "aiSummaryPending");
   url.searchParams.append("mask.fieldPaths", "aiSummaryPendingAt");
@@ -150,7 +151,7 @@ async function readFirestoreSummaryState(firebaseToken: string, audioId: string)
 }
 
 async function claimSummaryPending(firebaseToken: string, audioId: string) {
-  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/audio/${audioId}`);
+  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/audio/${audioId}`);
   url.searchParams.set("updateMask.fieldPaths", "aiSummaryPending");
   url.searchParams.append("updateMask.fieldPaths", "aiSummaryPendingAt");
   await fetchWithRetry(url, {
@@ -163,7 +164,7 @@ async function claimSummaryPending(firebaseToken: string, audioId: string) {
 }
 
 async function releaseSummaryPending(firebaseToken: string, audioId: string) {
-  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/audio/${audioId}`);
+  const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/audio/${audioId}`);
   url.searchParams.set("updateMask.fieldPaths", "aiSummaryPending");
   await fetchWithRetry(url, {
     method: "PATCH",
@@ -180,7 +181,7 @@ type Segment = { start: number; end: number; text: string };
 type Transcription = { text: string; segments: Segment[]; language: string; duration: number };
 
 const transcriptUrl = (audioId: string) =>
-  new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/transcripts/${audioId}`);
+  new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/transcripts/${audioId}`);
 
 const segmentValue = (seg: Segment) => ({ mapValue: { fields: { start: { doubleValue: seg.start }, end: { doubleValue: seg.end }, text: { stringValue: seg.text } } } });
 
@@ -207,7 +208,7 @@ type FirebaseTokenPayload = { sub?: string; name?: string; email?: string; [key:
 // waiting on, so failures here are only ever warned about, never thrown.
 async function logAiSummaryRun(firebaseToken: string, payload: FirebaseTokenPayload, audioId: string, audioType: string, title: string) {
   try {
-    const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/aiSummaryLogs`);
+    const url = new URL(`https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/aiSummaryLogs`);
     const response = await fetchWithRetry(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${firebaseToken}`, "Content-Type": "application/json" },
@@ -465,7 +466,7 @@ async function summarize(transcript: string, audioType: string, title: string) {
   return summary;
 }
 
-Deno.serve(async (request) => {
+serveForChurch(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request) });
   if (request.method !== "POST") return json(request, { error: "Method not allowed" }, 405);
   if (!groqApiKey) return json(request, { error: "AI summaries are not configured yet.", code: "missing_groq_key" }, 500);

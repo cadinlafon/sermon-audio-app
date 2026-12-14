@@ -1,3 +1,4 @@
+import { CHURCH_NAME, FEATURES } from "../church";
 ////////////////////////////////////////////////////////////////
 // UPTODOWN DOWNLOAD BADGE
 //
@@ -6,16 +7,18 @@
 // (download-aao-big.png), so this is built from their logo.
 ////////////////////////////////////////////////////////////////
 
-export const UPTODOWN_URL = "https://palouse-fellowship-audio.en.uptodown.com/android";
+// Per church (church.config.js → features.androidAppUrl); empty = no Android app.
+export const UPTODOWN_URL = FEATURES.androidAppUrl || "";
 const UPTODOWN_LOGO = "https://stc.utdstc.com/img/mediakit/isotipo.png";
 
 export default function UptodownBadge({ size = "md", onClick, linkRef }) {
   const big = size === "lg";
+  if (!UPTODOWN_URL) return null;
   return (
     <a
       href={UPTODOWN_URL}
-      title="Download Palouse Fellowship Audio"
-      aria-label="Download Palouse Fellowship Audio on Uptodown"
+      title={`Download ${CHURCH_NAME} Audio`}
+      aria-label={`Download ${CHURCH_NAME} Audio on Uptodown`}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}

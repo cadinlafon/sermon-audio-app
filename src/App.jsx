@@ -95,6 +95,7 @@ import ResourceManager from "./pages/Admin/ResourceManager";
 import Security from "./pages/Admin/Security";
 import Agents from "./pages/Admin/Agents";
 import AgentAuthorize from "./pages/AgentAuthorize";
+import { FEATURES } from "./church";
 
 
 //////////////////////////////////////////////////
@@ -559,7 +560,7 @@ function App() {
             }
           />
 
-          <Route path="/agent-authorize" element={<AgentAuthorize />} />
+          {FEATURES.agentApi && <Route path="/agent-authorize" element={<AgentAuthorize />} />}
 
           {/* the link in an admin invitation email */}
           <Route path="/admin-invite" element={<AdminInvite />} />
@@ -755,10 +756,12 @@ function App() {
                 element={<ModuleGate moduleKey="security"><Security /></ModuleGate>}
               />
 
-              <Route
-                path="agents"
-                element={<ModuleGate moduleKey="agents"><Agents /></ModuleGate>}
-              />
+              {FEATURES.agentApi && (
+                <Route
+                  path="agents"
+                  element={<ModuleGate moduleKey="agents"><Agents /></ModuleGate>}
+                />
+              )}
 
               <Route
                 path="logs"

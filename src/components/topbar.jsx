@@ -28,6 +28,7 @@ import { setStaySignedIn } from "../utils/staySignedIn";
 import { useMyReports } from "../utils/problemReports";
 import accountIcon from "./account-icon.jpg";
 import googleLogo from "../assets/auth/google-logo.png";
+import { CHURCH_NAME } from "../church";
 
 const TYPE_LABEL = { sundayschool: "Sunday School", homily: "Homily", sermon: "Sermon" };
 
@@ -248,7 +249,7 @@ export default function TopBar() {
   //////////////////////////////////////////////////
   return (
     <div style={topBar}>
-      <div style={title}>Palouse Fellowship</div>
+      <div style={title}>{CHURCH_NAME}</div>
 
       <div style={rightGroup}>
         <button style={searchIconBtn} onClick={() => setShowSearch(true)} aria-label="Search" title="Search">

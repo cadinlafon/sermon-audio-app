@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Field, TextInput, Toggle, Button } from "../ui";
 import { uploadOutroAudio, deleteOutroAudio, OUTRO_MAX_BYTES } from "../../../../utils/outroUpload";
+import { APP_NAME } from "../../../../church";
 
 // Automatic Audio Outro: one MP3, stored separately in Backblaze B2, that the
 // player plays after any sermon, Sunday School or homily finishes. The
@@ -114,7 +115,7 @@ export default function OutroSection({ playback, upPlayback, savedKey, canEdit }
 
       <Card title="Player wording">
         <Field label="Title shown while the outro plays" hint="Appears in the mini player, the full player and on the lock screen.">
-          <TextInput value={playback.outroTitle} onChange={(v) => upPlayback("outroTitle", v)} maxLength={80} placeholder="Thank You – PF Audio App" disabled={!canEdit} />
+          <TextInput value={playback.outroTitle} onChange={(v) => upPlayback("outroTitle", v)} maxLength={80} placeholder={`Thank You – ${APP_NAME}`} disabled={!canEdit} />
         </Field>
         <p style={hint}>The outro doesn't play when a listener pauses, skips to another recording, drags to the end, uses repeat-one, has an end-of-recording sleep timer, or is casting to a TV. If it can't load, the recording simply finishes as normal.</p>
       </Card>

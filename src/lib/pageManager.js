@@ -74,7 +74,9 @@ export function buildDefaultConfig(registryEntry) {
     defaultIcon: registryEntry.defaultIcon,
     icon: registryEntry.defaultIcon,
     navSlot: registryEntry.navSlot,
-    enabled: true,
+    // Off by default only where the registry says so (e.g. Doctrine for a
+    // church that hasn't set it up yet — see church.config.js).
+    enabled: registryEntry.defaultEnabled ?? true,
     status: "active",
     showInNavigation: registryEntry.navSlot !== null,
     badgeEnabled: false,

@@ -1,6 +1,6 @@
 // Runs automatically before every `firebase deploy` of the website
 // (firebase.json → hosting.predeploy). Collects "what changed in this
-// release" and writes it into dist/version.json, which the running app reads
+// release" and writes it into dist/<church>/version.json, which the running app reads
 // to fill the "Details" dropdown on the "New version available" bar.
 //
 // Where the notes come from, first match wins:
@@ -18,7 +18,7 @@ import path from "node:path";
 import readline from "node:readline";
 
 const root = process.cwd();
-const versionFile = path.join(root, "dist", "version.json");
+const versionFile = path.join(root, "dist", process.env.CHURCH || "pf", "version.json");
 const notesFile = path.join(root, "release-notes.txt");
 
 const clean = (line) => line.replace(/^\s*(?:[-*•]\s+)?/, "").trim();
@@ -64,7 +64,7 @@ async function ask(existing) {
 
 async function main() {
   if (!fs.existsSync(versionFile)) {
-    console.log("release-notes: dist/version.json not found (did you run `npm run build` first?) — skipping.");
+    console.log("release-notes: dist/<church>/version.json not found (did you run `npm run build` first?) — skipping.");
     return;
   }
 

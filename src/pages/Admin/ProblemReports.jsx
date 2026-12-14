@@ -7,6 +7,7 @@ import {
   REPORTS, PREBUILT_TAGS, MAX_REPLY, toMillis,
   markSeenByAdmin, setTags, addReply, deleteReport,
 } from "../../utils/problemReports";
+import { CHURCH_NAME } from "../../church";
 
 // Admin → Reports: what people sent through "Report a Problem". Opening a
 // report marks it seen (clearing the red dot on the sidebar button); replies
@@ -127,7 +128,7 @@ function ReportCard({ report: r, isOpen, onToggle, customTags, canEdit, canDelet
     setSending(true);
     setError("");
     try {
-      await addReply(r, reply, auth.currentUser?.displayName || "Palouse Fellowship");
+      await addReply(r, reply, auth.currentUser?.displayName || CHURCH_NAME);
       logAdminAction({ category: "content_edit", action: "replyToReport", targetType: "problemReport", targetId: r.id, targetLabel: r.title, before: null, after: { reply: reply.trim().slice(0, 200) } });
       setReply("");
     } catch (err) {

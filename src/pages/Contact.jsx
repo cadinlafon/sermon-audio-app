@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabase";
+import { CHURCH } from "../church";
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js";
@@ -114,8 +115,8 @@ export default function Contact() {
         </div>
       )}
 
-      {/* CHURCH */}
-      <div style={card}>
+      {/* CHURCH — hidden until this church has a contact (church.config.js) */}
+      {CHURCH.contactName && <div style={card}>
         <div style={cardHeader}>
           <span style={cardIcon}>⛪</span>
           <h2 style={cardTitle}>Church</h2>
@@ -123,7 +124,7 @@ export default function Contact() {
 
         <div style={row}>
           <span style={label}>Name</span>
-          <span style={value}>Jonathan McIntosh</span>
+          <span style={value}>{CHURCH.contactName}</span>
         </div>
         <div style={divider} />
 
@@ -160,7 +161,7 @@ export default function Contact() {
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* APP SUPPORT */}
       <div style={card}>

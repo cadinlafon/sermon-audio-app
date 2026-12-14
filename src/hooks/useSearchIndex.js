@@ -5,7 +5,7 @@ import { auth, db } from "../firebase";
 import { loadAudioList } from "../utils/audioListCache";
 import { fetchAllNotes } from "../utils/notes";
 import { buildIndex } from "../utils/searchEngine";
-import { DOCTRINE_SCHEDULE } from "../data/doctrineSchedule";
+import { DOCTRINE_SCHEDULE } from "@church/data/doctrineSchedule.js";
 
 // Loads every searchable source (all best-effort — a source that fails or is
 // blocked just contributes nothing) and builds the in-memory index.

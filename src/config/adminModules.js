@@ -3,6 +3,12 @@
 // dotted Firestore field-update paths like "permissions.send-notifications.view".
 // `actions` lists only the capabilities that page actually has — a
 // view-only page like Dashboard has no Edit/Delete checkbox to show.
+import { FEATURES } from "../church";
+
+// Modules that need per-church setup (church.config.js → features) are
+// dropped from the list for a church that doesn't have them yet.
+const NEEDS_FEATURE = { agents: "agentApi" };
+
 export const ADMIN_MODULES = [
   { key: "dashboard", path: "dashboard", label: "Dashboard", icon: "📊", actions: ["view"] },
   { key: "upload", path: "upload", label: "Upload Audio", icon: "🎙️", actions: ["view", "edit"] },
@@ -27,7 +33,7 @@ export const ADMIN_MODULES = [
   { key: "settings", path: "settings", label: "Advanced", icon: "⚙️", actions: ["view", "edit"] },
   { key: "security", path: "security", label: "Security", icon: "🔒", actions: ["view", "edit"] },
   { key: "agents", path: "agents", label: "AI Agents", icon: "🤖", actions: ["view", "edit", "delete"] },
-];
+].filter((m) => !NEEDS_FEATURE[m.key] || FEATURES[NEEDS_FEATURE[m.key]]);
 
 export const ADMIN_MODULE_MAP = Object.fromEntries(ADMIN_MODULES.map((m) => [m.key, m]));
 

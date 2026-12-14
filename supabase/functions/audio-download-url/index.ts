@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
+import { CORS_ALLOW_HEADERS, firestoreDb, isChurchKey, serveForChurch, storagePrefix } from "../_shared/church.ts";
 
 // PF_-prefixed since this Supabase project is shared with other apps —
 // generic names like BACKBLAZE_KEY_ID would collide with their secrets.
@@ -16,7 +17,7 @@ const firebaseJwks = createRemoteJWKSet(new URL("https://www.googleapis.com/serv
 const ALLOWED_COLLECTIONS = new Set(["audio", "doctrineWeeks", "resources"]);
 
 function cors(request: Request) {
-  return { "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" };
+  return { "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*", "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS, "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" };
 }
 function respond(request: Request, body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors(request), "Content-Type": "application/json" } });
@@ -76,7 +77,7 @@ async function createDownloadUrl(key: string) {
   return `${downloadUrl}/file/${encodeURIComponent(b2BucketName)}/${encodedKey}?Authorization=${encodeURIComponent(tokenData.authorizationToken)}`;
 }
 
-Deno.serve(async (request) => {
+serveForChurch(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: cors(request) });
   if (request.method !== "POST") return respond(request, { error: "Method not allowed" }, 405);
   try {
@@ -89,7 +90,7 @@ Deno.serve(async (request) => {
     // entirely. This isn't a security downgrade — the old lookup never
     // did any access-control beyond "does this doc exist," so the client
     // already had equivalent access to this same field.
-    if (typeof directStorageKey === "string" && /^audio\/[A-Za-z0-9._/-]{1,500}$/.test(directStorageKey) && !directStorageKey.includes("..")) {
+    if (isChurchKey(directStorageKey, ["audio"])) {
       return respond(request, { url: await createDownloadUrl(directStorageKey), expiresIn: 14400 });
     }
 
@@ -98,7 +99,7 @@ Deno.serve(async (request) => {
     const token = await optionalFirebaseToken(request);
     const col = typeof collection === "string" && ALLOWED_COLLECTIONS.has(collection) ? collection : "audio";
     if (typeof audioId !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(audioId)) return respond(request, { error: "Invalid audio." }, 400);
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/${col}/${audioId}` +
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/${firestoreDb()}/documents/${col}/${audioId}` +
       (!token && firebaseApiKey ? `?key=${encodeURIComponent(firebaseApiKey)}` : "");
     const record = await fetchWithRetry(
       firestoreUrl,
@@ -109,7 +110,7 @@ Deno.serve(async (request) => {
       return respond(request, { error: "Audio not found." }, record.status === 404 ? 404 : 403);
     }
     const storageKey = textField(await record.json(), "audioStorageKey");
-    if (!storageKey || !storageKey.startsWith("audio/")) return respond(request, { error: "This recording has not been migrated to private storage yet." }, 409);
+    if (!storageKey || !storageKey.startsWith(`${storagePrefix()}audio/`)) return respond(request, { error: "This recording has not been migrated to private storage yet." }, 409);
     return respond(request, { url: await createDownloadUrl(storageKey), expiresIn: 14400 });
   } catch (error) {
     console.error("audio-download-url failed:", error);

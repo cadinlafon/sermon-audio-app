@@ -4,10 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "deploy": "vite build && firebase deploy --only hosting"
+    "dev": "npm run dev:pf",
+    "dev:pf": "CHURCH=pf vite",
+    "dev:vc": "CHURCH=vc vite",
+    "build": "npm run build:pf && npm run build:vc",
+    "build:pf": "CHURCH=pf vite build",
+    "build:vc": "CHURCH=vc vite build",
+    "preview:pf": "CHURCH=pf vite preview",
+    "preview:vc": "CHURCH=vc vite preview",
+    "deploy": "KEEP_RELEASE_NOTES=1 npm run deploy:pf && npm run deploy:vc",
+    "deploy:pf": "npm run build:pf && CHURCH=pf firebase deploy --only hosting:pf",
+    "deploy:vc": "npm run build:vc && CHURCH=vc firebase deploy --only hosting:vc"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",

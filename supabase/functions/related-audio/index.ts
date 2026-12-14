@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.10.0";
+import { CORS_ALLOW_HEADERS, serveForChurch } from "../_shared/church.ts";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1";
 const MAX_CANDIDATES = 60;
@@ -17,7 +18,7 @@ const firebaseJwks = createRemoteJWKSet(
 function corsHeaders(request: Request) {
   return {
     "Access-Control-Allow-Origin": request.headers.get("origin") ?? "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
@@ -139,7 +140,7 @@ Pick up to ${RESULT_COUNT} candidates whose topic/themes are most related to the
   return ids.filter((id): id is string => typeof id === "string" && validIds.has(id)).slice(0, RESULT_COUNT);
 }
 
-Deno.serve(async (request) => {
+serveForChurch(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request) });
   if (request.method !== "POST") return json(request, { error: "Method not allowed" }, 405);
   if (!groqApiKey) return json(request, { error: "This feature is not configured yet.", code: "missing_groq_key" }, 500);
