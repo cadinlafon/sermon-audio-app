@@ -12,6 +12,8 @@ import { auth, db, googleProvider } from "../firebase";
 import { logEvent } from "../utils/logEvent";
 import { checkRegistrationAllowed, recordRegistration } from "../utils/registrationGate";
 import googleLogo from "../assets/auth/google-logo.png";
+import LoginExtras from "../components/LoginExtras";
+import { setStaySignedIn } from "../utils/staySignedIn";
 
 // After signing in, return to the connector-authorization screen if that's
 // where the visit started (only that one internal path is allowed).
@@ -28,6 +30,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [stay, setStay] = useState(true);
 
   // If already logged in, don't leave the user sitting on /login.
   useEffect(() => {
@@ -54,6 +57,7 @@ export default function Login() {
     try {
       setLoading(true);
       setError("");
+      setStaySignedIn(stay);
 
       const result = await signInWithEmailAndPassword(
         auth,
@@ -99,6 +103,7 @@ export default function Login() {
     try {
       setGoogleLoading(true);
       setError("");
+      setStaySignedIn(stay);
 
       const result = await signInWithPopup(auth, googleProvider);
       const isNewUser = getAdditionalUserInfo(result)?.isNewUser;
@@ -227,6 +232,8 @@ export default function Login() {
                   disabled={loading || googleLoading}
                 />
               </div>
+
+              <LoginExtras email={email} stay={stay} onStayChange={setStay} disabled={loading || googleLoading} />
 
               {/* ERROR */}
               {error && (

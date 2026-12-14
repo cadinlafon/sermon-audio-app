@@ -186,7 +186,7 @@ export default function ProfileSidebar({ user, isAdmin, pages, unreadReplies = 0
 
         <div style={bottomRow}>
           {isAdmin && (
-            <button type="button" style={adminBtn} onClick={() => onGo("/admin")}>Admin</button>
+            <button type="button" data-tour="admin-profile" style={adminBtn} onClick={() => onGo("/admin")}>Admin</button>
           )}
           <button type="button" style={logoutBtn} onClick={() => { onClose(); onLogout(); }}>Log out</button>
         </div>

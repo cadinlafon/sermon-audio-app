@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import { auth } from "../firebase";
+import { useAuth } from "../context/AuthContext";
 import { usePages } from "../context/PagesContext";
 import {
   getDisplayName,
@@ -24,25 +24,21 @@ export default function BottomBar() {
 
   const [showMore, setShowMore] = useState(false);
   const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { isAdmin } = useAuth();
+
+  // The admin tutorial opens this sheet to point at the Admin button.
+  useEffect(() => {
+    const onTour = (e) => setShowMore(e.detail === "more");
+    window.addEventListener("pf:tour", onTour);
+    return () => window.removeEventListener("pf:tour", onTour);
+  }, []);
 
   //////////////////////////////////////////////////
   // AUTH
   //////////////////////////////////////////////////
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-
-      if (currentUser) {
-        const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-        if (userDoc.exists() && userDoc.data().role === "admin") {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-      } else {
-        setIsAdmin(false);
-      }
     });
 
     return () => unsubscribe();
@@ -146,7 +142,7 @@ export default function BottomBar() {
                 />
               )}
               {isAdmin && (
-                <SheetButton icon="🛡️" label="Admin" onClick={() => go("/admin")} />
+                <SheetButton icon="🛡️" label="Admin" tourId="admin-more" onClick={() => go("/admin")} />
               )}
               <SheetButton icon="🧑‍💻" label="Dev Info" onClick={() => go("/dev-info")} />
             </div>
@@ -208,9 +204,10 @@ function NavButton({ src, icon, label, active, onClick, badge, locked }) {
   );
 }
 
-function SheetButton({ icon, label, onClick, muted, badge, locked }) {
+function SheetButton({ icon, label, onClick, muted, badge, locked, tourId }) {
   return (
     <button
+      data-tour={tourId}
       style={{ ...sheetBtn, ...(muted ? sheetBtnMuted : {}) }}
       onClick={onClick}
     >

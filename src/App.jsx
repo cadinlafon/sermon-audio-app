@@ -1,8 +1,11 @@
 import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { auth } from "./firebase";
+import { useAuth } from "./context/AuthContext";
+import AdminInvite from "./pages/AdminInvite";
+import Admins from "./pages/Admin/Admins";
+import AdminTutorial from "./components/AdminTutorial";
 
 import LoadingScreen from "./components/LoadingScreen";
 import PopupNotification from "./components/PopupNotification";
@@ -137,7 +140,8 @@ function RequireLoggedOut({ user, children }) {
 
 function App() {
   const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Live from AuthContext, so accepting an admin invitation takes effect at once.
+  const { isAdmin, authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
 
   const location = useLocation();
@@ -368,34 +372,8 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
       auth,
-      async (currentUser) => {
+      (currentUser) => {
         setUser(currentUser);
-
-        if (currentUser) {
-          try {
-            const userDoc = await getDoc(
-              doc(db, "users", currentUser.uid)
-            );
-
-            if (
-              userDoc.exists() &&
-              userDoc.data().role === "admin"
-            ) {
-              setIsAdmin(true);
-            } else {
-              setIsAdmin(false);
-            }
-          } catch (error) {
-            console.error(
-              "Admin check failed:",
-              error
-            );
-
-            setIsAdmin(false);
-          }
-        } else {
-          setIsAdmin(false);
-        }
 
         setLoading(false);
       }
@@ -409,7 +387,7 @@ function App() {
   // LOADING
   //////////////////////////////////////////////////
 
-  if (loading) {
+  if (loading || authLoading) {
     return <LoadingScreen />;
   }
 
@@ -432,6 +410,8 @@ function App() {
       <GoalWatcher />
 
       <AccountDisabledBanner />
+
+      <AdminTutorial />
 
       <PopupNotification />
 
@@ -580,6 +560,9 @@ function App() {
           />
 
           <Route path="/agent-authorize" element={<AgentAuthorize />} />
+
+          {/* the link in an admin invitation email */}
+          <Route path="/admin-invite" element={<AdminInvite />} />
 
           <Route
             path="/signup"
@@ -735,6 +718,11 @@ function App() {
               <Route
                 path="users"
                 element={<ModuleGate moduleKey="users"><Users /></ModuleGate>}
+              />
+
+              <Route
+                path="admins"
+                element={<ModuleGate moduleKey="admins"><Admins /></ModuleGate>}
               />
 
               <Route

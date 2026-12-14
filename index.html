@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
 
+  <!-- Admin invitation links carry a one-time secret: take it out of the address before analytics loads. -->
+  <script>
+    (function () {
+      if (location.pathname !== "/admin-invite") return;
+      var token = new URLSearchParams(location.search).get("token");
+      if (!token) return;
+      try { sessionStorage.setItem("pf-invite-token", token); history.replaceState(null, "", "/admin-invite"); } catch (e) {}
+    })();
+  </script>
+
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-VZECMRJDK0"></script>
   <script>

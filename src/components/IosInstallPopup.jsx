@@ -89,6 +89,8 @@ export default function IosInstallPopup() {
     const isStandalone =
       window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
     if (isStandalone || readFlag(HIDE_FOREVER_KEY)) return;
+    // Someone opening an admin invitation came for that — don't cover it.
+    if (window.location.pathname.startsWith("/admin-invite")) return;
 
     const found = isIos && isSafari ? "iphone" : isAndroid ? "android" : null;
     if (!found) return;

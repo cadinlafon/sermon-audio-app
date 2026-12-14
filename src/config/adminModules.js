@@ -8,6 +8,7 @@ export const ADMIN_MODULES = [
   { key: "upload", path: "upload", label: "Upload Audio", icon: "🎙️", actions: ["view", "edit"] },
   { key: "content", path: "content", label: "Content Manager", icon: "📂", actions: ["view", "edit", "delete"] },
   { key: "users", path: "users", label: "Users", icon: "👥", actions: ["view", "edit", "delete"] },
+  { key: "admins", path: "admins", label: "Admins", icon: "🛡️", actions: ["view", "edit"] },
   { key: "analytics", path: "analytics", label: "Analytics", icon: "📈", actions: ["view"] },
   { key: "audioStats", path: "audio-stats", label: "Audio Stats", icon: "🎧", actions: ["view"] },
   { key: "notifications", path: "notifications", label: "Notifications", icon: "🔔", actions: ["view"] },

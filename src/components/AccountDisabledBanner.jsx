@@ -3,17 +3,20 @@ import { useAuth } from "../context/AuthContext";
 // Shown once, right after AuthContext force-signs someone out because
 // their account was disabled — otherwise that sign-out looks like a
 // silent, unexplained logout.
+// It also explains the "Stay logged in" timeout.
 export default function AccountDisabledBanner() {
-  const { accountDisabledMessage, clearAccountDisabledMessage } = useAuth();
-  if (!accountDisabledMessage) return null;
+  const { accountDisabledMessage, clearAccountDisabledMessage, signedOutNotice, clearSignedOutNotice } = useAuth();
+  const disabled = !!accountDisabledMessage;
+  const message = accountDisabledMessage || signedOutNotice;
+  if (!message) return null;
 
   return (
     <div style={overlay}>
       <div style={card}>
-        <span style={{ fontSize: "30px" }}>🚫</span>
-        <h2 style={title}>Account Disabled</h2>
-        <p style={body}>{accountDisabledMessage}</p>
-        <button style={btn} onClick={clearAccountDisabledMessage}>OK</button>
+        <span style={{ fontSize: "30px" }}>{disabled ? "🚫" : "🔒"}</span>
+        <h2 style={title}>{disabled ? "Account Disabled" : "Logged Out"}</h2>
+        <p style={body}>{message}</p>
+        <button style={btn} onClick={disabled ? clearAccountDisabledMessage : clearSignedOutNotice}>OK</button>
       </div>
     </div>
   );

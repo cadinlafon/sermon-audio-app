@@ -62,6 +62,26 @@ service cloud.firestore {
       return signedIn() && docId.matches(request.auth.uid + '_.*');
     }
 
+    // Becoming an admin through an emailed invitation. The invitation has to be
+    // pending, unexpired and addressed to the signed-in email, and it must be
+    // marked used in the same batch — so it works exactly once.
+    function acceptsAdminInvite(uid) {
+      let inviteId = request.resource.data.get('adminInviteId', '');
+      let invite = /databases/$(database)/documents/adminInvites/$(inviteId);
+      return inviteId is string && inviteId != ''
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['role', 'permissions', 'adminInviteId', 'adminSince'])
+        && request.resource.data.role == 'admin'
+        && !('permissions' in request.resource.data)
+        && resource.data.get('disabled', false) != true
+        && request.auth.token.get('email', '') != ''
+        && get(invite).data.status == 'pending'
+        && get(invite).data.email == request.auth.token.email.lower()
+        && get(invite).data.expiresAt > request.time
+        && getAfter(invite).data.status == 'accepted'
+        && getAfter(invite).data.acceptedBy == uid;
+    }
+
     ////////////////////////////////////////////////////////////////////
     // Users
     ////////////////////////////////////////////////////////////////////
@@ -86,10 +106,43 @@ service cloud.firestore {
                .hasAny(['role', 'permissions', 'disabled', 'disabledReason', 'disabledAt']))
         || (isAdmin()
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'permissions'])
-              || isFullAdmin()));
+              || isFullAdmin()))
+        || (isSelf(uid) && acceptsAdminInvite(uid));
 
       // Delete your own account, or (admin) remove a user.
       allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    ////////////////////////////////////////////////////////////////////
+    // Admin invitations (Admin → Auth → Admins)
+    ////////////////////////////////////////////////////////////////////
+
+    // The id is a long random secret sent only to the invited email, so
+    // anyone holding it may read that one invitation (the accept screen needs
+    // to, before sign-in). Only full admins can list, create or cancel them.
+    match /adminInvites/{inviteId} {
+      allow get: if true;
+      allow list: if isFullAdmin();
+      allow create: if isFullAdmin()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email is string
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+      allow delete: if isFullAdmin();
+
+      // The only change anyone can make is the invited person using it up,
+      // together with becoming an admin.
+      allow update: if signedIn()
+        && resource.data.status == 'pending'
+        && resource.data.expiresAt > request.time
+        && request.auth.token.get('email', '') != ''
+        && request.auth.token.email.lower() == resource.data.email
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.acceptedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     ////////////////////////////////////////////////////////////////////

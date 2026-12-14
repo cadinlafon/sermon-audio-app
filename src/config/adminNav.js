@@ -10,7 +10,8 @@ export const NAV_SECTIONS = [
   { id: "info", title: "Info", items: ["doctrine", "devInfo", "resources"] },
   { id: "pages", title: "Page Management", items: ["pageManager", "audioPages"] },
   { id: "feedback", title: "User Feedback", items: ["reports", "suggestions"] },
-  { id: "other", title: "Other", items: ["users", "settings", "security", "agents"] },
+  { id: "auth", title: "Auth", items: ["users", "admins"] },
+  { id: "other", title: "Other", items: ["settings", "security", "agents"] },
 ];
 
 export const TOP_LEVEL = ["dashboard"];

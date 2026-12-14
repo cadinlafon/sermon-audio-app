@@ -22,6 +22,9 @@ import { usePages } from "../context/PagesContext";
 import { isVisibleInNav, sortForNavigation } from "../lib/pageManager";
 import ThemeToggle from "./ThemeToggle";
 import ProfileSidebar from "./ProfileSidebar";
+import LoginExtras from "./LoginExtras";
+import { useAuth } from "../context/AuthContext";
+import { setStaySignedIn } from "../utils/staySignedIn";
 import { useMyReports } from "../utils/problemReports";
 import accountIcon from "./account-icon.jpg";
 import googleLogo from "../assets/auth/google-logo.png";
@@ -105,7 +108,8 @@ export default function TopBar() {
   const { pages } = usePages();
 
   const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Live, so a newly accepted admin sees the Admin button without reloading.
+  const { isAdmin } = useAuth();
 
   // Every registered page whose navSlot is "account" — the Page Manager
   // registry (src/pageRegistry.js) is the single source of truth for
@@ -122,25 +126,21 @@ export default function TopBar() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [stay, setStay] = useState(true);
+
+  // The admin tutorial opens this panel to point at the Admin button.
+  useEffect(() => {
+    const onTour = (e) => setShowProfile(e.detail === "profile");
+    window.addEventListener("pf:tour", onTour);
+    return () => window.removeEventListener("pf:tour", onTour);
+  }, []);
 
   //////////////////////////////////////////////////
   // AUTH
   //////////////////////////////////////////////////
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-
-      if (currentUser) {
-        const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-
-        if (userDoc.exists() && userDoc.data().role === "admin") {
-          setIsAdmin(true);
-        } else {
-          setIsAdmin(false);
-        }
-      } else {
-        setIsAdmin(false);
-      }
     });
 
     return () => unsubscribe();
@@ -151,6 +151,7 @@ export default function TopBar() {
   //////////////////////////////////////////////////
   const signInWithGoogle = async () => {
     try {
+      setStaySignedIn(stay);
       const result = await signInWithPopup(auth, googleProvider);
       const gUser = result.user;
 
@@ -182,6 +183,7 @@ export default function TopBar() {
     try {
       setError("");
 
+      setStaySignedIn(stay);
       const result = await signInWithEmailAndPassword(auth, email, password);
 
       logEvent("user_login", { uid: result.user.uid });
@@ -296,6 +298,8 @@ export default function TopBar() {
               onChange={(e) => setPassword(e.target.value)}
               style={inputStyle}
             />
+
+            <LoginExtras email={email} stay={stay} onStayChange={setStay} />
 
             <button style={loginButton} onClick={handleLogin}>
               LOG IN
